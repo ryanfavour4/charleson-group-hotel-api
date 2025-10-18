@@ -1,0 +1,102 @@
+{
+    "info": {
+        "_postman_id": "3ff2e203-560b-42c7-93dc-7fa401406fed",
+        "name": "easy-crypto-api",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "description": ""
+    },
+    "item": [
+        {
+            "name": "get: welcome",
+            "request": {
+                "method": "GET",
+                "url": {
+                    "raw": "http://localhost:2200/",
+                    "path": [
+                        ""
+                    ],
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "2200"
+                }
+            }
+        },
+        {
+            "name": "get: api documentation swagger",
+            "request": {
+                "method": "GET",
+                "url": {
+                    "raw": "http://localhost:2200/docs",
+                    "path": [
+                        "docs"
+                    ],
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "2200"
+                }
+            }
+        },
+        {
+            "name": "post: signup user",
+            "request": {
+                "method": "POST",
+                "url": {
+                    "raw": "http://localhost:2200/api/v1/auth/signup",
+                    "path": [
+                        "api",
+                        "v1",
+                        "auth",
+                        "signup"
+                    ],
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "2200"
+                },
+                "body": {
+                    "mode": "raw",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    },
+                    "raw": "{\n  \"email\": \"globaltransservi@ntspace.shop\",\n  \"password\": \"Globaltransservi@ntspace.shop1\",\n  \"fullName\": \"Globaltransservi Ntspace\",\n  \"phone\": \"+1234567890\"\n}"
+                }
+            }
+        },
+        {
+            "name": "post: image upload",
+            "request": {
+                "method": "POST",
+                "url": {
+                    "raw": "http://localhost:2200/api/v1/auth/signup",
+                    "path": [
+                        "api",
+                        "v1",
+                        "auth",
+                        "signup"
+                    ],
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "2200"
+                },
+                "body": {
+                    "mode": "raw",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    },
+                    "raw": "{\n  \"email\": \"globaltransservi@ntspace.shop\",\n  \"password\": \"Globaltransservi@ntspace.shop1\",\n  \"fullName\": \"Globaltransservi Ntspace\",\n  \"phone\": \"+1234567890\"\n}"
+                }
+            }
+        }
+    ]
+}

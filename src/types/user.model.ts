@@ -1,0 +1,38 @@
+import { Document } from "mongoose";
+
+export interface Wallet {
+    bonus: number;
+}
+
+export interface KycStatus {
+    status?: "pending" | "verified" | "rejected";
+    fullname?: string;
+    nationality?: string;
+    documentType?: string;
+    documentNumber?: string;
+    documentUrl?: string;
+    selfieUrl?: string;
+    documentSelfieUrl?: string;
+    submittedAt?: Date;
+    verifiedAt?: Date;
+}
+
+export interface IUser extends Document {
+    email: string;
+    userId: string;
+    password?: string;
+    fullName: string;
+    avatar?: string;
+    country?: string;
+    emailVerified: boolean;
+    kycStatus: KycStatus;
+    phone: string;
+    googleId?: string;
+    referredBy?: string;
+    wallet: Wallet;
+    verifyToken?: string;
+    verifyTokenExpiry?: Date;
+    // _id: string;
+    // createdAt: Date;
+    // updatedAt: Date;
+}

@@ -1,0 +1,59 @@
+{
+    "name": "charleson-group-hotel-api",
+    "version": "1.0.0",
+    "main": "dist/index.js",
+    "license": "MIT",
+    "scripts": {
+        "build": "tsc && tsc-alias",
+        "start": "node dist/index.js",
+        "lint": "npx eslint . --ext .ts",
+        "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/index.ts"
+    },
+    "dependencies": {
+        "bcryptjs": "^3.0.2",
+        "connect-mongo": "^5.1.0",
+        "cors": "^2.8.5",
+        "crypto": "^1.0.1",
+        "date-fns": "^4.1.0",
+        "dotenv": "^17.2.0",
+        "express": "^5.1.0",
+        "express-session": "^1.18.1",
+        "express-useragent": "^1.0.15",
+        "form-data": "^4.0.4",
+        "http-errors": "^2.0.0",
+        "jsonwebtoken": "^9.0.2",
+        "module-alias": "^2.2.3",
+        "mongoose": "^8.16.3",
+        "multer": "^2.0.2",
+        "nanoid": "3",
+        "node-cron": "^4.2.1",
+        "node-fetch": "^3.3.2",
+        "nodemailer": "^7.0.5",
+        "passport": "^0.7.0",
+        "passport-google-oauth20": "^2.0.0",
+        "socket.io": "^4.8.1",
+        "swagger-ui-express": "^5.0.1"
+    },
+    "devDependencies": {
+        "@types/bcryptjs": "^3.0.0",
+        "@types/express": "^5.0.3",
+        "@types/express-session": "^1.18.2",
+        "@types/express-useragent": "^1.0.5",
+        "@types/http-errors": "^2.0.5",
+        "@types/jsonwebtoken": "^9.0.10",
+        "@types/multer": "^2.0.0",
+        "@types/node": "^24.0.13",
+        "@types/nodemailer": "^6.4.17",
+        "@types/passport": "^1.0.17",
+        "@types/passport-google-oauth20": "^2.0.16",
+        "@types/swagger-ui-express": "^4.1.8",
+        "eslint": "^9.31.0",
+        "ts-node-dev": "^2.0.0",
+        "tsc-alias": "^1.8.16",
+        "tsconfig-paths": "^4.2.0",
+        "typescript": "^5.8.3"
+    },
+    "_moduleAliases": {
+        "#": "dist"
+    }
+}

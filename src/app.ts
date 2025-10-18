@@ -1,0 +1,86 @@
+import "dotenv/config";
+import express, { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import bodyParser from "body-parser";
+import useragent from "express-useragent";
+import swaggerDocs from "swagger-ui-express";
+import swaggerjson from "./docs/swagger.json";
+import passport from "passport";
+import { googleStrategy } from "./configs/passport";
+import session from "express-session";
+import MongoStore from "connect-mongo";
+import authRouter from "./routes/auth";
+import uploadRouter from "./routes/upload";
+import { getEnv } from "./utils/env";
+import createHttpError, { isHttpError } from "http-errors";
+
+const app = express();
+
+// Middleware setup
+app.use(
+    session({
+        secret: getEnv("JWT_SECRET"),
+        resave: false,
+        saveUninitialized: true,
+        store: MongoStore.create({
+            mongoUrl: getEnv("MONGODB_URI"),
+            ttl: 60 * 5, // 5 minutes
+        }),
+        cookie: {
+            secure: getEnv("ENVIRONMENT") === "production",
+            maxAge: 1000 * 60 * 5,
+        },
+    })
+);
+app.use(useragent.express());
+app.use(express.json());
+app.use(bodyParser.json());
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && "body" in err) {
+        return res.status(400).json({ message: "Invalid JSON body" });
+    }
+    next(err);
+});
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
+passport.use(googleStrategy);
+app.use(passport.initialize());
+
+// Routes
+app.use("/api/v1/auth", authRouter);
+app.use("/docs", swaggerDocs.serve, swaggerDocs.setup(swaggerjson));
+app.use("/api/v1/upload", uploadRouter);
+
+app.get("/", (_, res) =>
+    res
+        .status(200)
+        .json(
+            `Welcome to Charleson's Group Hotel API. Visit /docs for Swagger documentation.`
+        )
+);
+
+// ! FALLBACK 404 MIDDLEWARE
+app.use((req, res, next) => {
+    next(createHttpError(404, "Route/Endpoint not found"));
+});
+
+// ! ERROR CATCH ALL MIDDLEWARE
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(`⛓️‍💥 Catch all error:`, error);
+
+    let errorMessage =
+        typeof error === "string" || error instanceof Error
+            ? error
+            : "An unknown error occurred";
+    let statusCode = 500;
+
+    if (isHttpError(error)) {
+        statusCode = error.status;
+        errorMessage = error.message;
+    }
+
+    res.status(statusCode).json({ error: errorMessage });
+});
+
+export default app;

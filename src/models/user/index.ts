@@ -1,0 +1,55 @@
+import { IUser } from "#src/types/user.model";
+import bcrypt from "bcryptjs";
+import { Schema, model } from "mongoose";
+
+const userSchema = new Schema<IUser>(
+    {
+        email: { type: String, required: true, unique: true },
+        userId: { type: String, required: true, unique: true },
+        password: { type: String, select: false },
+        fullName: { type: String, required: true },
+        avatar: { type: String },
+        country: { type: String },
+        emailVerified: { type: Boolean, default: false },
+        kycStatus: {
+            status: {
+                type: String,
+                enum: ["empty", "pending", "verified", "rejected"],
+                default: "empty",
+            },
+            fullname: { type: String },
+            nationality: { type: String },
+            documentType: { type: String },
+            documentNumber: { type: String },
+            documentUrl: { type: String },
+            documentSelfieUrl: { type: String },
+            selfieUrl: { type: String },
+            submittedAt: { type: Date },
+            verifiedAt: { type: Date },
+        },
+        phone: { type: String },
+        googleId: { type: String },
+        referredBy: { type: String },
+        wallet: {
+            bonus: { type: Number, default: 0 },
+        },
+        verifyToken: { type: String },
+        verifyTokenExpiry: { type: Date },
+    },
+    { timestamps: true }
+);
+
+// Hash password before saving
+userSchema.pre("save", async function (next) {
+    if (!this.isModified("password") || !this.password) return next();
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+});
+
+// Method to compare password
+userSchema.methods.comparePassword = function (password: string) {
+    return bcrypt.compare(password, this.password);
+};
+
+export default model<IUser>("User", userSchema);

@@ -1,0 +1,51 @@
+import { IUser } from "#src/types/user.model";
+import { getEnv } from "#src/utils/env";
+import { generateToken } from "#src/utils/jwt";
+import { Router } from "express";
+import passport from "passport";
+
+const router = Router();
+
+router.get(
+    "/",
+    (req, _res, next) => {
+        const referredBy = req.query.referredBy;
+        if (referredBy) req.session.referredBy = referredBy;
+        next();
+    },
+    passport.authenticate("google", { scope: ["profile", "email"] })
+);
+
+router.get(
+    "/callback",
+    passport.authenticate("google", {
+        session: false, // since you're likely using JWT, not sessions
+        failureRedirect: `${getEnv(
+            "CLIENT_BASEURL"
+        )}/auth/google?status=failed`,
+    }),
+    (req, res) => {
+        // TODO: generate JWT and redirect to frontend
+        const user = req.user as IUser & Document;
+
+        if (!user)
+            return res.status(401).json({ message: "Authentication failed" });
+
+        // TODO: FIND OUT THE RESPONSE USER AND SAVE JUST THE MONGO ID
+        const token = generateToken({
+            id: user._id,
+            email: user.email,
+            fullName: user.fullName,
+            userId: user.userId,
+        });
+
+        // Redirect to frontend with token in query
+        res.redirect(
+            `${getEnv(
+                "CLIENT_BASEURL"
+            )}/auth/google?status=success&token=${token}`
+        );
+    }
+);
+
+export default router;
