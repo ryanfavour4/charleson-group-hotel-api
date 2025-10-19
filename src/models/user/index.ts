@@ -2,7 +2,14 @@ import { IUser } from "#src/types/user.model";
 import bcrypt from "bcryptjs";
 import { Schema, model } from "mongoose";
 
-const userSchema = new Schema<IUser>(
+/**
+ * Document type that extends IUser and includes the instance method.
+ */
+export interface IUserDocument extends IUser, Document {
+    comparePassword(password: string): Promise<boolean>;
+}
+
+const userSchema = new Schema<IUserDocument>(
     {
         email: { type: String, required: true, unique: true },
         userId: { type: String, required: true, unique: true },
@@ -52,4 +59,4 @@ userSchema.methods.comparePassword = function (password: string) {
     return bcrypt.compare(password, this.password);
 };
 
-export default model<IUser>("User", userSchema);
+export default model<IUserDocument>("User", userSchema);

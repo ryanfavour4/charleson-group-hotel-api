@@ -5,7 +5,7 @@ import { getEnv } from "#src/utils/env";
 import { generateToken } from "#src/utils/jwt";
 import genId from "#src/utils/nanoid";
 import { Request, RequestHandler, Response } from "express";
-import sendMail from "#src/utils/send-mail";
+import sendVerificationEmail from "#src/utils/mails";
 
 interface ISignupPayload {
     fullName: string;
@@ -43,17 +43,17 @@ export const signup: RequestHandler<
             verifyTokenExpiry,
         };
         const user = await User.create(newUser);
-
+        console.log("User Created");
         // Send Verification Email
         const verifyLink = `${getEnv(
             "CLIENT_BASEURL"
         )}/verify-email?token=${verifyToken}`;
 
-        await sendMail({
-            to: user.email,
-            subject: "Verify your email",
-            html: `<p>Click <a href="${verifyLink}">here</a> to verify your email.</p>`,
-        });
+        await sendVerificationEmail(
+            user.email,
+            user.fullName || "User",
+            verifyLink
+        );
 
         const token = generateToken({
             id: user._id,
@@ -136,11 +136,56 @@ export const resendVerification: RequestHandler = async (req, res) => {
         "CLIENT_BASEURL"
     )}/verify-email?token=${newToken}`;
 
-    await sendMail({
-        to: user.email,
-        subject: "Verify your email",
-        html: `<p>Click <a href="${verifyLink}">here</a> to verify your email.</p>`,
-    });
+    await sendVerificationEmail(
+        user.email,
+        user.fullName || "User",
+        verifyLink
+    );
 
     return res.status(200).json({ message: "Verification email resent" });
+};
+
+export const login: RequestHandler = async (req, res, next) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password)
+            return res.status(422).json({
+                message: "Email and password are required",
+            });
+
+        // Explicitly select password since it's excluded in schema
+        const user = await User.findOne({ email }).select("+password");
+
+        if (!user)
+            return res.status(404).json({ message: "Invalid credentials" });
+
+        const isMatch = await user.comparePassword(password);
+
+        if (!isMatch)
+            return res.status(401).json({ message: "Invalid credentials" });
+
+        if (!user.emailVerified)
+            return res.status(403).json({
+                message: "Please verify your email before logging in",
+            });
+
+        // Generate token
+        const token = generateToken({
+            id: user._id,
+            email: user.email,
+            fullName: user.fullName,
+            userId: user.userId,
+        });
+
+        const plainUser = user.toObject();
+        delete plainUser.password;
+
+        return res.status(200).json({
+            message: "Login successful",
+            user: { ...plainUser, token },
+        });
+    } catch (error) {
+        next(error);
+    }
 };
