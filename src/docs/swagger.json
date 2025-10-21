@@ -85,11 +85,12 @@
                                     },
                                     "fullName": {
                                         "type": "string",
-                                        "example": "Globaltransservi Ntspace"
+                                        "example": "Globaltransservi Ntspace",
+                                        "optional": true
                                     },
-                                    "phone": {
+                                    "country": {
                                         "type": "string",
-                                        "example": "+1234567890"
+                                        "example": "Nigeria"
                                     },
                                     "referredBy": {
                                         "type": "string",
