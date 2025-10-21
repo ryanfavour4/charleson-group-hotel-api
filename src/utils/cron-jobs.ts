@@ -3,6 +3,9 @@ import fs from "fs";
 import path from "path";
 import User from "#src/models/user";
 import { subDays } from "date-fns";
+import { isDevEnv } from "./isDev";
+
+const isDev = isDevEnv();
 
 export const scheduleCleanupUnverifiedUsers = () => {
     cron.schedule("0 0 * * *", async () => {
@@ -19,7 +22,10 @@ export const scheduleCleanupUnverifiedUsers = () => {
 
     // midnight: wipe src/dumps as well
     cron.schedule("0 0 * * *", () => {
-        const dumpDir = path.join("src", "dumps");
+        const dumpDir = path.join(
+            process.cwd(),
+            isDev ? "src/dumps" : "dist/dumps"
+        );
         if (fs.existsSync(dumpDir)) {
             const files = fs.readdirSync(dumpDir);
             for (const file of files) {

@@ -2,9 +2,13 @@ import { Router, Request, Response } from "express";
 import multer from "multer";
 import { encryptObject } from "#src/utils/crypt";
 import { uploadImage } from "#src/controller/upload";
+import { getEnv } from "#src/utils/env";
+import { isDevEnv } from "#src/utils/isDev";
 
 const router = Router();
-const upload = multer({ dest: "src/dumps/" });
+const upload = multer({
+    dest: isDevEnv() ? "src/dumps" : "dist/dumps",
+});
 
 const demoUsers = [
     {

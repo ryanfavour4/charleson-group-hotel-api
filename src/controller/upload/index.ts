@@ -48,6 +48,7 @@ import { Request, Response, RequestHandler } from "express";
 import fs from "fs";
 import path from "path";
 import removeBg from "#src/helpers/remove-bg";
+import { getEnv } from "#src/utils/env";
 
 export const uploadImage: RequestHandler = async (
     req: Request,
@@ -59,7 +60,14 @@ export const uploadImage: RequestHandler = async (
         }
 
         // 1️⃣ Ensure upload folder exists (runtime, outside src)
-        const uploadDir = path.resolve(process.cwd(), "uploads");
+        const uploadDir = path.resolve(
+            process.cwd(),
+            `${
+                getEnv("ENVIRONMENT") === "development"
+                    ? "src/uploads"
+                    : "dist/uploads"
+            }`
+        );
         if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true });
         }
@@ -69,10 +77,10 @@ export const uploadImage: RequestHandler = async (
 
         // 3️⃣ Save processed image
         const outputPath = path.join(uploadDir, `${Date.now()}-nobg.png`);
-        fs.writeFileSync(outputPath, outputBuffer);
+        await fs.promises.writeFile(outputPath, outputBuffer);
 
         // 4️⃣ Clean up temp file
-        fs.unlinkSync(req.file.path);
+        await fs.promises.unlink(req.file.path);
 
         res.status(201).json({
             message: "Image processed successfully",

@@ -66,8 +66,8 @@ app.use((req, res, next) => {
 
 // ! ERROR CATCH ALL MIDDLEWARE
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    console.error(`⛓️‍💥 Catch all error:`, error);
+app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+    console.error(`⛓️‍💥 Catch all error (${req.url}): `, error);
 
     let errorMessage =
         typeof error === "string" || error instanceof Error
