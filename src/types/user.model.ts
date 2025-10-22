@@ -32,6 +32,10 @@ export interface IUser extends Document {
     wallet: Wallet;
     verifyToken?: string;
     verifyTokenExpiry?: Date;
+    resetCode?: string;
+    resetCodeExpires?: Date;
+    lastLogin: Date;
+    lastLoginIp: string;
     role?: "user" | "staff" | "admin"; // <-- add this
     // _id: string;
     // createdAt: Date;

@@ -42,6 +42,10 @@ const userSchema = new Schema<IUserDocument>(
         },
         verifyToken: { type: String },
         verifyTokenExpiry: { type: Date },
+        resetCode: { type: String },
+        resetCodeExpires: { type: Date },
+        lastLogin: { type: Date }, // optional field to track last login time
+        lastLoginIp: { type: String }, // optional field to track last login IP address
         role: {
             type: String,
             enum: ["user", "staff", "admin"], // only these 3 values allowed

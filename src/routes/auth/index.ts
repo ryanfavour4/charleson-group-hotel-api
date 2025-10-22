@@ -1,7 +1,15 @@
 import { encryptObject } from "#src/utils/crypt";
 import { Router, Request, Response } from "express";
 import googleAuthRouter from "./google";
-import { resendVerification, signup, verifyEmail } from "#src/controller/auth";
+import {
+    forgotPassword,
+    login,
+    resendVerification,
+    resetPassword,
+    signup,
+    verifyEmail,
+    verifyResetCode,
+} from "#src/controller/auth";
 import { validateSignup } from "#src/middleware/auth";
 
 const router = Router();
@@ -39,6 +47,10 @@ router.get("/", (_: Request, res: Response) => {
 router.post("/signup", validateSignup, signup);
 router.get("/verify-email", verifyEmail);
 router.post("/resend-verification", resendVerification);
+router.post("/login", login);
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-reset-code", verifyResetCode);
+router.post("/reset-password", resetPassword);
 
 router.use("/google", googleAuthRouter);
 

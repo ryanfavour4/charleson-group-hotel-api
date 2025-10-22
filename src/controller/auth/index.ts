@@ -1,11 +1,17 @@
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import User from "#src/models/user";
 import { IUser } from "#src/types/user.model";
 import { getEnv } from "#src/utils/env";
 import { generateToken } from "#src/utils/jwt";
 import genId from "#src/utils/nanoid";
 import { Request, RequestHandler, Response } from "express";
-import sendVerificationEmail from "#src/utils/mails";
+import {
+    sendForgotPasswordEmail,
+    sendVerificationEmail,
+} from "#src/utils/mails";
+import { encryptObject } from "#src/utils/crypt";
+import { isDevEnv } from "#src/utils/isDev";
 
 interface ISignupPayload {
     fullName: string;
@@ -177,8 +183,24 @@ export const login: RequestHandler = async (req, res, next) => {
             userId: user.userId,
         });
 
-        const plainUser = user.toObject();
+        // 🔒 Set cookie
+        res.cookie("jwt", token, {
+            httpOnly: true, // cannot be accessed via JS (more secure)
+            secure: !isDevEnv(), // only over HTTPS in prod
+            sameSite: "none", // allows cross-domain cookies (for your frontend)
+            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        });
+
+        // set lastLogin and lastLoginIp
+        user.lastLogin = new Date();
+        user.lastLoginIp = encryptObject({
+            ip: req.ip || req.headers["x-forwarded-for"] || "Unknown",
+        });
+        await user.save();
+
+        const plainUser = user.toObject() as Partial<IUser>;
         delete plainUser.password;
+        delete plainUser.lastLoginIp; // don't expose encrypted IP
 
         return res.status(200).json({
             message: "Login successful",
@@ -187,4 +209,47 @@ export const login: RequestHandler = async (req, res, next) => {
     } catch (error) {
         next(error);
     }
+};
+
+export const forgotPassword = async (req: Request, res: Response) => {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const code = crypto.randomInt(100000, 999999).toString(); // 6-digit OTP
+    user.resetCode = code;
+    user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+    await user.save();
+
+    await sendForgotPasswordEmail(user.email, code);
+
+    res.json({ message: "Reset code sent to email" });
+};
+
+export const verifyResetCode = async (req: Request, res: Response) => {
+    const { email, code } = req.body;
+    const user = await User.findOne({ email });
+
+    if (!user || user.resetCode !== code)
+        return res.status(400).json({ message: "Invalid code" });
+
+    if (user.resetCodeExpires && user.resetCodeExpires < new Date())
+        return res.status(400).json({ message: "Code expired" });
+
+    res.json({ message: "Code verified" });
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+    const { email, code, newPassword } = req.body;
+    const user = await User.findOne({ email });
+
+    if (!user || user.resetCode !== code)
+        return res.status(400).json({ message: "Invalid or expired code" });
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetCode = undefined;
+    user.resetCodeExpires = undefined;
+    await user.save();
+
+    res.json({ message: "Password reset successful" });
 };
