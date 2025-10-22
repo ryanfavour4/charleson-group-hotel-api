@@ -5,6 +5,7 @@
     "license": "MIT",
     "scripts": {
         "build": "yarn compile && yarn prepare:dist",
+        "build:windows": "tsc && tsc-alias && node scripts/post-build.js",
         "compile": "tsc && tsc-alias",
         "prepare:dist": "mkdir -p dist/templates dist/uploads && cp -r src/templates/* dist/templates/",
         "start": "node dist/index.js",
@@ -33,6 +34,7 @@
         "nodemailer": "^7.0.5",
         "passport": "^0.7.0",
         "passport-google-oauth20": "^2.0.0",
+        "resend": "^6.2.2",
         "socket.io": "^4.8.1",
         "swagger-ui-express": "^5.0.1"
     },

@@ -1,4 +1,5 @@
-import nodemailer from "nodemailer";
+import { getEnv } from "#src/utils/env";
+// import nodemailer from "nodemailer";
 
 interface MailOptions {
     to: string;
@@ -6,27 +7,26 @@ interface MailOptions {
     html: string;
 }
 
-const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com", // or your provider
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: false, // true for port 465, false for 587
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-    },
-});
+// const transporter = nodemailer.createTransport({
+//     host: process.env.SMTP_HOST || "smtp.gmail.com", // or your provider
+//     port: Number(process.env.SMTP_PORT) || 587,
+//     secure: false, // true for port 465, false for 587
+//     auth: {
+//         user: process.env.SMTP_USER,
+//         pass: process.env.SMTP_PASS,
+//     },
+// });
 
-export default async function sendMail({ to, subject, html }: MailOptions) {
-    await transporter.sendMail({
-        from: `"No Reply" <${process.env.SMTP_USER}>`,
-        to,
-        subject,
-        html,
-    });
-}
+// export default async function sendMail({ to, subject, html }: MailOptions) {
+//     await transporter.sendMail({
+//         from: `"No Reply" <${process.env.SMTP_USER}>`,
+//         to,
+//         subject,
+//         html,
+//     });
+// }
 
 //?? BREVO / SENDINBLUE SMTP SETTINGS
-
 // Use Brevo SMTP
 // const transporter = nodemailer.createTransport({
 //     host: process.env.SMTP_BREVO_SERVER || "smtp-relay.brevo.com",
@@ -55,39 +55,28 @@ export default async function sendMail({ to, subject, html }: MailOptions) {
 //     }
 // }
 
-// ?? Using Brevo API with axios to send emails
-// import axios from "axios";
+import { Resend } from "resend";
 
-// export default async function sendMail({ to, subject, html }: MailOptions) {
-//     try {
-//         const response = await axios.post(
-//             "https://api.brevo.com/v3/smtp/email",
-//             {
-//                 sender: {
-//                     email:
-//                         process.env.SMTP_BREVO_LOGIN ||
-//                         "samueledinvaltrade@gmail.com",
-//                     name: "Charleson Group Hotel",
-//                 },
-//                 to: [{ email: to }],
-//                 subject,
-//                 htmlContent: html,
-//             },
-//             {
-//                 headers: {
-//                     "api-key": process.env.SMTP_BREVO_API_KEY as string,
-//                     "Content-Type": "application/json",
-//                 },
-//             }
-//         );
+const resend = new Resend(getEnv("RESEND_API_KEY"));
 
-//         console.log("✅ Email sent via Brevo:", response.data);
-//         return response.data;
-//     } catch (error: any) {
-//         console.error(
-//             "❌ Error sending email via Brevo:",
-//             error.response?.data || error.message
-//         );
-//         throw new Error("Failed to send email");
-//     }
-// }
+export default async function sendMail({ to, subject, html }: MailOptions) {
+    try {
+        const { data, error } = await resend.emails.send({
+            from: `Charleson Group <${getEnv("SMTP_USER")}>`,
+            to,
+            subject,
+            html,
+        });
+
+        if (error) {
+            console.error("❌ Error sending email:", error);
+            throw new Error(error.message);
+        }
+
+        console.log("📧 Email sent:", data?.id);
+        return data;
+    } catch (err) {
+        console.error("❌ Email failed:", err);
+        throw err;
+    }
+}

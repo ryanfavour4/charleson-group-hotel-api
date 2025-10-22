@@ -82,7 +82,6 @@ export const verifyEmail: RequestHandler = async (
     res: Response
 ) => {
     const token = req.query.token as string;
-    console.log(req);
 
     if (!token) {
         return res
