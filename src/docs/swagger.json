@@ -101,8 +101,7 @@
                                 "required": [
                                     "email",
                                     "password",
-                                    "fullName",
-                                    "phone"
+                                    "fullName"
                                 ]
                             }
                         }
@@ -111,6 +110,110 @@
                 "responses": {
                     "201": {
                         "description": "User created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "User created successfully"
+                                        },
+                                        "user": {
+                                            "type": "object",
+                                            "properties": {
+                                                "_id": {
+                                                    "type": "string",
+                                                    "example": "64a83a90c19167fc94ba9a4f"
+                                                },
+                                                "userId": {
+                                                    "type": "string",
+                                                    "example": "ECW_10002"
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "globaltransservi@ntspace.shop"
+                                                },
+                                                "fullName": {
+                                                    "type": "string",
+                                                    "example": "Globaltransservi Ntspace"
+                                                },
+                                                "phone": {
+                                                    "type": "string",
+                                                    "example": "+1234567890"
+                                                },
+                                                "avatar": {
+                                                    "type": "string",
+                                                    "example": null
+                                                },
+                                                "createdAt": {
+                                                    "type": "string",
+                                                    "example": "2025-08-01T11:32:09.825Z"
+                                                },
+                                                "token": {
+                                                    "type": "string",
+                                                    "example": "eyJhbGciOi..."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The following fields are required: email, password, fullName, phone"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login to your account",
+                "description": "Login to your user account using email and password.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "globaltransservi@ntspace.shop"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "Globaltransservi@ntspace.shop1"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Login successful",
                         "content": {
                             "application/json": {
                                 "schema": {
