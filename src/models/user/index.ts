@@ -42,6 +42,11 @@ const userSchema = new Schema<IUserDocument>(
         },
         verifyToken: { type: String },
         verifyTokenExpiry: { type: Date },
+        role: {
+            type: String,
+            enum: ["user", "staff", "admin"], // only these 3 values allowed
+            default: "user", // default role
+        },
     },
     { timestamps: true }
 );
