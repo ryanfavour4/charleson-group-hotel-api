@@ -168,7 +168,9 @@ export const login: RequestHandler = async (req, res, next) => {
         const isMatch = await user.comparePassword(password);
 
         if (!isMatch)
-            return res.status(401).json({ message: "Invalid credentials" });
+            return res.status(401).json({
+                message: "Invalid credentials please contact support",
+            });
 
         if (!user.emailVerified)
             return res.status(403).json({
@@ -246,7 +248,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     if (!user || user.resetCode !== code)
         return res.status(400).json({ message: "Invalid or expired code" });
 
-    user.password = await bcrypt.hash(newPassword, 10);
+    user.password = newPassword;
     user.resetCode = undefined;
     user.resetCodeExpires = undefined;
     await user.save();
