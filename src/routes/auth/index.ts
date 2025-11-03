@@ -11,7 +11,8 @@ import {
     verifyResetCode,
 } from "#src/controller/auth";
 import { validateSignup } from "#src/middleware/auth";
-
+import { changePassword } from "#src/controller/auth";
+import { verifyToken } from "#src/middleware/auth";
 const router = Router();
 
 const demoUsers = [
@@ -51,6 +52,7 @@ router.post("/login", login);
 router.post("/forgot-password", forgotPassword);
 router.post("/verify-reset-code", verifyResetCode);
 router.post("/reset-password", resetPassword);
+router.post("/change-password", verifyToken, changePassword);
 
 router.use("/google", googleAuthRouter);
 

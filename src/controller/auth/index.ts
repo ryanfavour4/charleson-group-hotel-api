@@ -255,3 +255,41 @@ export const resetPassword = async (req: Request, res: Response) => {
 
     res.json({ message: "Password reset successful" });
 };
+export const changePassword: RequestHandler = async (req, res) => {
+    const user = (req as any).user;               // set by verifyToken middleware
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res
+            .status(400)
+            .json({ message: "Current password and new password are required" });
+    }
+
+    if (newPassword.length < 8) {
+        return res
+            .status(400)
+            .json({ message: "New password must be at least 8 characters" });
+    }
+
+    try {
+        // `+password` because you probably excluded it in the schema
+        const dbUser = await User.findById(user.id).select("+password");
+        if (!dbUser) return res.status(404).json({ message: "User not found" });
+
+        // Your model already has comparePassword()
+        const isMatch = await dbUser.comparePassword(currentPassword);
+        if (!isMatch) {
+            return res.status(400).json({ message: "Current password is incorrect" });
+        }
+
+        // Hash new password (same way you do in signup)
+        const salt = await bcrypt.genSalt(12);
+        dbUser.password = await bcrypt.hash(newPassword, salt);
+        await dbUser.save();
+
+        return res.json({ message: "Password changed successfully" });
+    } catch (err) {
+        console.error("[changePassword] error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};

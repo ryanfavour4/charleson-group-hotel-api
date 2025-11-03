@@ -20,7 +20,16 @@
             "name": "Auth",
             "description": "Authentication sector holds the users credentials and validations end point. use it to submit the user that also applies for a loan"
         }
-    ],
+    ],"components": {
+  "securitySchemes": {
+    "bearerAuth": {
+      "type": "http",
+      "scheme": "bearer",
+      "bearerFormat": "JWT",
+      "description": "Enter JWT token from login/signup"
+    }
+  }
+},
     "paths": {
         "/auth/google": {
             "get": {
@@ -649,7 +658,157 @@
                     }
                 }
             }
-        },
+        },"/auth/reset-password": {
+        "post": {
+          "tags": [
+            "Auth"
+          ],
+          "summary": "Reset user password",
+          "description": "Resets the user's password using a valid reset code. The reset code must have been verified first.",
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "example": "user@example.com"
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "123456"
+                    },
+                    "newPassword": {
+                      "type": "string",
+                      "example": "MyNewStrongPassword@123"
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "code",
+                    "newPassword"
+                  ]
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Password reset successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "message": {
+                        "type": "string",
+                        "example": "Password reset successful"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid or expired code",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "message": {
+                        "type": "string",
+                        "example": "Invalid or expired code"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },"/auth/change-password": {
+        "post": {
+          "tags": ["Auth"],
+          "summary": "Change password for logged-in user",
+          "description": "Allows an authenticated user to change their password. Requires current password.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currentPassword": {
+                      "type": "string",
+                      "format": "password",
+                      "example": "OldPass123"
+                    },
+                    "newPassword": {
+                      "type": "string",
+                      "format": "password",
+                      "example": "NewStrongPass@456"
+                    }
+                  },
+                  "required": ["currentPassword", "newPassword"]
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Password changed successfully",
+              "content": {
+                "application/json": {
+                  "example": {
+                    "message": "Password changed successfully"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Validation error or wrong current password",
+              "content": {
+                "application/json": {
+                  "example": {
+                    "message": "Current password is incorrect"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Unauthorized - missing or invalid token",
+              "content": {
+                "application/json": {
+                  "example": {
+                    "message": "Unauthorized"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "User not found",
+              "content": {
+                "application/json": {
+                  "example": {
+                    "message": "User not found"
+                  }
+                }
+              }
+            },
+            "500": {
+              "description": "Server error"
+            }
+          }
+        }
+      },
         "/upload/image": {
             "post": {
                 "tags": [

@@ -36,7 +36,8 @@
         "passport-google-oauth20": "^2.0.0",
         "resend": "^6.2.2",
         "socket.io": "^4.8.1",
-        "swagger-ui-express": "^5.0.1"
+        "swagger-ui-express": "^5.0.1",
+        "yarn": "^1.22.22"
     },
     "devDependencies": {
         "@types/bcryptjs": "^3.0.0",
