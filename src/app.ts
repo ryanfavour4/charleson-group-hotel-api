@@ -16,6 +16,12 @@ import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
 
+const allowedOrigins = [
+    "http://localhost:2025", // frontend dev
+    "http://127.0.0.1:2025", // sometimes needed
+    "https://your-production-frontend-domain.com", // prod
+];
+
 // Middleware setup
 app.use(
     session({
@@ -42,7 +48,18 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     next(err);
 });
 app.use(express.urlencoded({ extended: true }));
-app.use(cors());
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+                callback(null, true);
+            } else {
+                callback(new Error("CORS not allowed from this origin"));
+            }
+        },
+        credentials: true, // important if you’re using cookies or sessions
+    })
+);
 passport.use(googleStrategy);
 app.use(passport.initialize());
 
