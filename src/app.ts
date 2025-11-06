@@ -21,7 +21,6 @@ const allowedOrigins = [
     "http://localhost:2025", // frontend dev
     "http://127.0.0.1:2025", // sometimes needed
     "https://your-production-frontend-domain.com", // prod
-    "*",
 ];
 
 // Middleware setup
