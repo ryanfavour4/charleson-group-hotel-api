@@ -255,6 +255,7 @@ export const resetPassword = async (req: Request, res: Response) => {
 
     res.json({ message: "Password reset successful" });
 };
+
 export const changePassword: RequestHandler = async (req, res) => {
     const user = (req as any).user;               // set by verifyToken middleware
     const { currentPassword, newPassword } = req.body;
