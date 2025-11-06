@@ -13,6 +13,7 @@ import authRouter from "./routes/auth";
 import uploadRouter from "./routes/upload";
 import { getEnv } from "./utils/env";
 import createHttpError, { isHttpError } from "http-errors";
+import { isDevEnv } from "./utils/isDev";
 
 const app = express();
 
@@ -52,13 +53,15 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 app.use(express.urlencoded({ extended: true }));
 app.use(
     cors({
-        origin: (origin, callback) => {
-            if (!origin || allowedOrigins.includes(origin)) {
-                callback(null, true);
-            } else {
-                callback(new Error("CORS not allowed from this origin"));
-            }
-        },
+        origin: isDevEnv()
+            ? true
+            : (origin, callback) => {
+                  if (!origin || allowedOrigins.includes(origin)) {
+                      callback(null, true);
+                  } else {
+                      callback(new Error("CORS not allowed from this origin"));
+                  }
+              },
         credentials: true, // important if you’re using cookies or sessions
     })
 );
