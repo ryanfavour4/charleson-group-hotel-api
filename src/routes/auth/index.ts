@@ -3,6 +3,7 @@ import { Router, Request, Response } from "express";
 import googleAuthRouter from "./google";
 import {
     forgotPassword,
+    getUserMe,
     login,
     resendVerification,
     resetPassword,
@@ -10,7 +11,7 @@ import {
     verifyEmail,
     verifyResetCode,
 } from "#src/controller/auth";
-import { validateSignup } from "#src/middleware/auth";
+import requireAuthValidation, { validateSignup } from "#src/middleware/auth";
 import { changePassword } from "#src/controller/auth";
 import { verifyToken } from "#src/middleware/auth";
 const router = Router();
@@ -45,6 +46,7 @@ const demoUsers = [
 router.get("/", (_: Request, res: Response) => {
     res.status(200).json(encryptObject(demoUsers));
 });
+router.get("/me", requireAuthValidation, getUserMe);
 router.post("/signup", validateSignup, signup);
 router.get("/verify-email", verifyEmail);
 router.post("/resend-verification", resendVerification);
@@ -57,4 +59,3 @@ router.post("/change-password", verifyToken, changePassword);
 router.use("/google", googleAuthRouter);
 
 export default router;
-

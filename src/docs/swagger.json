@@ -20,16 +20,17 @@
             "name": "Auth",
             "description": "Authentication sector holds the users credentials and validations end point. use it to submit the user that also applies for a loan"
         }
-    ],"components": {
-  "securitySchemes": {
-    "bearerAuth": {
-      "type": "http",
-      "scheme": "bearer",
-      "bearerFormat": "JWT",
-      "description": "Enter JWT token from login/signup"
-    }
-  }
-},
+    ],
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "Enter JWT token from login/signup"
+            }
+        }
+    },
     "paths": {
         "/auth/google": {
             "get": {
@@ -658,157 +659,210 @@
                     }
                 }
             }
-        },"/auth/reset-password": {
-        "post": {
-          "tags": [
-            "Auth"
-          ],
-          "summary": "Reset user password",
-          "description": "Resets the user's password using a valid reset code. The reset code must have been verified first.",
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "email": {
-                      "type": "string",
-                      "example": "user@example.com"
+        },
+        "/auth/change-password": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Change password for logged-in user",
+                "description": "Allows an authenticated user to change their password. Requires current password.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "currentPassword": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "OldPass123"
+                                    },
+                                    "newPassword": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "NewStrongPass@456"
+                                    }
+                                },
+                                "required": [
+                                    "currentPassword",
+                                    "newPassword"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password changed successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Password changed successfully"
+                                }
+                            }
+                        }
                     },
-                    "code": {
-                      "type": "string",
-                      "example": "123456"
+                    "400": {
+                        "description": "Validation error or wrong current password",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Current password is incorrect"
+                                }
+                            }
+                        }
                     },
-                    "newPassword": {
-                      "type": "string",
-                      "example": "MyNewStrongPassword@123"
-                    }
-                  },
-                  "required": [
-                    "email",
-                    "code",
-                    "newPassword"
-                  ]
-                }
-              }
-            }
-          },
-          "responses": {
-            "200": {
-              "description": "Password reset successful",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "properties": {
-                      "message": {
-                        "type": "string",
-                        "example": "Password reset successful"
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "400": {
-              "description": "Invalid or expired code",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "properties": {
-                      "message": {
-                        "type": "string",
-                        "example": "Invalid or expired code"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },"/auth/change-password": {
-        "post": {
-          "tags": ["Auth"],
-          "summary": "Change password for logged-in user",
-          "description": "Allows an authenticated user to change their password. Requires current password.",
-          "security": [
-            {
-              "bearerAuth": []
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "currentPassword": {
-                      "type": "string",
-                      "format": "password",
-                      "example": "OldPass123"
+                    "401": {
+                        "description": "Unauthorized - missing or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Unauthorized"
+                                }
+                            }
+                        }
                     },
-                    "newPassword": {
-                      "type": "string",
-                      "format": "password",
-                      "example": "NewStrongPass@456"
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "User not found"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error"
                     }
-                  },
-                  "required": ["currentPassword", "newPassword"]
                 }
-              }
             }
-          },
-          "responses": {
-            "200": {
-              "description": "Password changed successfully",
-              "content": {
-                "application/json": {
-                  "example": {
-                    "message": "Password changed successfully"
-                  }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Get authenticated user",
+                "description": "Returns the currently authenticated user's information. Requires a valid access token in the Authorization header.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "User retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "_id": {
+                                                    "type": "string",
+                                                    "example": "68f825c0dbfb70de8dba0982"
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "ryanfave022@gmail.com"
+                                                },
+                                                "userId": {
+                                                    "type": "string",
+                                                    "example": "O4VHY1V5N9"
+                                                },
+                                                "fullName": {
+                                                    "type": "string",
+                                                    "example": "Ryan Favour"
+                                                },
+                                                "emailVerified": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "googleId": {
+                                                    "type": "string",
+                                                    "example": ""
+                                                },
+                                                "role": {
+                                                    "type": "string",
+                                                    "example": "user"
+                                                },
+                                                "kycStatus": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string",
+                                                            "example": "empty"
+                                                        }
+                                                    }
+                                                },
+                                                "wallet": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "bonus": {
+                                                            "type": "number",
+                                                            "example": 0
+                                                        }
+                                                    }
+                                                },
+                                                "lastLogin": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2025-11-07T22:26:30.118Z"
+                                                },
+                                                "lastLoginIp": {
+                                                    "type": "string",
+                                                    "example": "bccc48d59396ca9527d70f74a8b24b49:611b4493d0287c046e07e56472fd65e2:5896ec9050258f68571ab48eaa713e6f"
+                                                },
+                                                "createdAt": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2025-10-22T00:30:56.613Z"
+                                                },
+                                                "updatedAt": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2025-11-07T22:26:30.124Z"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized or invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthorized"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-              }
-            },
-            "400": {
-              "description": "Validation error or wrong current password",
-              "content": {
-                "application/json": {
-                  "example": {
-                    "message": "Current password is incorrect"
-                  }
-                }
-              }
-            },
-            "401": {
-              "description": "Unauthorized - missing or invalid token",
-              "content": {
-                "application/json": {
-                  "example": {
-                    "message": "Unauthorized"
-                  }
-                }
-              }
-            },
-            "404": {
-              "description": "User not found",
-              "content": {
-                "application/json": {
-                  "example": {
-                    "message": "User not found"
-                  }
-                }
-              }
-            },
-            "500": {
-              "description": "Server error"
             }
-          }
-        }
-      },
+        },
         "/upload/image": {
             "post": {
                 "tags": [

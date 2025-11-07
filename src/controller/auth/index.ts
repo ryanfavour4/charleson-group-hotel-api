@@ -257,13 +257,13 @@ export const resetPassword = async (req: Request, res: Response) => {
 };
 
 export const changePassword: RequestHandler = async (req, res) => {
-    const user = (req as any).user;               // set by verifyToken middleware
+    const user = (req as any).user; // set by verifyToken middleware
     const { currentPassword, newPassword } = req.body;
 
     if (!currentPassword || !newPassword) {
-        return res
-            .status(400)
-            .json({ message: "Current password and new password are required" });
+        return res.status(400).json({
+            message: "Current password and new password are required",
+        });
     }
 
     if (newPassword.length < 8) {
@@ -280,7 +280,9 @@ export const changePassword: RequestHandler = async (req, res) => {
         // Your model already has comparePassword()
         const isMatch = await dbUser.comparePassword(currentPassword);
         if (!isMatch) {
-            return res.status(400).json({ message: "Current password is incorrect" });
+            return res
+                .status(400)
+                .json({ message: "Current password is incorrect" });
         }
 
         // Hash new password (same way you do in signup)
@@ -293,4 +295,12 @@ export const changePassword: RequestHandler = async (req, res) => {
         console.error("[changePassword] error:", err);
         return res.status(500).json({ message: "Server error" });
     }
+};
+
+export const getUserMe: RequestHandler = async (req, res) => {
+    console.log(req.user);
+
+    return res.status(200).json({
+        user: req.user,
+    });
 };
