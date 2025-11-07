@@ -297,9 +297,7 @@ export const changePassword: RequestHandler = async (req, res) => {
     }
 };
 
-export const getUserMe: RequestHandler = async (req, res) => {
-    console.log(req.user);
-
+export const getUserMe: RequestHandler = async (req: Request, res) => {
     return res.status(200).json({
         user: req.user,
     });

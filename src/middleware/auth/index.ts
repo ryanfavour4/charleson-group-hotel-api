@@ -64,7 +64,7 @@ export default async function requireAuthValidation(
         const decoded = jwt.verify(token, getEnv("JWT_SECRET")) as {
             id: string;
         };
-        console.log(token);
+
         const user = await User.findById(decoded.id).select("-password");
         if (!user) return res.status(404).json({ message: "User not found" });
 
