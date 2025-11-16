@@ -172,11 +172,6 @@ export const login: RequestHandler = async (req, res, next) => {
                 message: "Invalid credentials please contact support",
             });
 
-        if (!user.emailVerified)
-            return res.status(403).json({
-                message: "Please verify your email before logging in",
-            });
-
         // Generate token
         const token = generateToken({
             id: user._id,
@@ -203,6 +198,12 @@ export const login: RequestHandler = async (req, res, next) => {
         const plainUser = user.toObject() as Partial<IUser>;
         delete plainUser.password;
         delete plainUser.lastLoginIp; // don't expose encrypted IP
+
+        if (!user.emailVerified)
+            return res.status(403).json({
+                message: "Please verify your email before logging in",
+                user: { ...plainUser },
+            });
 
         return res.status(200).json({
             message: "Login successful",

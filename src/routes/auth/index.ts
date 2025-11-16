@@ -11,7 +11,7 @@ import {
     verifyEmail,
     verifyResetCode,
 } from "#src/controller/auth";
-import requireAuthValidation, { validateSignup } from "#src/middleware/auth";
+import { requireAuthValidation, validateSignup } from "#src/middleware/auth";
 import { changePassword } from "#src/controller/auth";
 import { verifyToken } from "#src/middleware/auth";
 const router = Router();

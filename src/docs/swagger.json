@@ -950,6 +950,75 @@
                     }
                 }
             }
+        },
+        "/admin/auth/create-first-admin": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Create the first admin",
+                "description": "This helps you create an admin from scratch with the idea of 0 admin in the db",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fullName": {
+                                        "type": "string",
+                                        "example": "Super Admin"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "meelii@gmailot.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "Meelii@gmailot.com!"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    }
+                                },
+                                "required": [
+                                    "fullName",
+                                    "email",
+                                    "password",
+                                    "role"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "First admin successfully created!",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "First admin created!",
+                                    "user": {
+                                        "email": "meelii@gmailot.com",
+                                        "userId": "KNH93KHAU7",
+                                        "password": "$2b$10$8IeUGokXfRpC5kr2qv0rS.TrUZ4HJwD3xPsZnOqoOffnFP7vAF7bW",
+                                        "fullName": "Super Admin",
+                                        "emailVerified": false,
+                                        "status": "active",
+                                        "role": "admin",
+                                        "_id": "69191d4f5e41ee57f5c3310c",
+                                        "createdAt": "2025-11-16T00:39:43.899Z",
+                                        "updatedAt": "2025-11-16T00:39:43.899Z",
+                                        "__v": 0
+                                    },
+                                    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

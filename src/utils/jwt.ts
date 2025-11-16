@@ -6,3 +6,9 @@ export const generateToken = (payload: object) => {
         expiresIn: "7d",
     });
 };
+
+export const generateAdminToken = (payload: object) => {
+    return jwt.sign(payload, getEnv("ADMIN_JWT_SECRET"), {
+        expiresIn: "7d",
+    });
+};

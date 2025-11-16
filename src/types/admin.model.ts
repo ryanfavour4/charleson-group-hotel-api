@@ -1,0 +1,24 @@
+import { Document } from "mongoose";
+
+export interface IAdmin extends Document {
+    email: string;
+    userId: string;
+    password?: string;
+    fullName: string;
+    avatar?: string;
+    country?: string;
+    emailVerified: boolean;
+    phone: string;
+    addedBy?: string;
+    verifyToken?: string;
+    verifyTokenExpiry?: Date;
+    resetCode?: string;
+    resetCodeExpires?: Date;
+    lastLogin: Date;
+    lastLoginIp: string;
+    status?: "active" | "suspended" | "inactive";
+    role?: "staff" | "admin"; // <-- add this
+    // _id: string;
+    // createdAt: Date;
+    // updatedAt: Date;
+}

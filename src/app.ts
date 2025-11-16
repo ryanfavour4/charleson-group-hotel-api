@@ -11,6 +11,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import authRouter from "./routes/auth";
 import uploadRouter from "./routes/upload";
+import adminAuthRouter from "./routes/admin";
 import { getEnv } from "./utils/env";
 import createHttpError, { isHttpError } from "http-errors";
 import { isDevEnv } from "./utils/isDev";
@@ -72,6 +73,7 @@ app.use(passport.initialize());
 app.use("/api/v1/auth", authRouter);
 app.use("/docs", swaggerDocs.serve, swaggerDocs.setup(swaggerjson));
 app.use("/api/v1/upload", uploadRouter);
+app.use("/api/v1/admin/auth", adminAuthRouter);
 
 app.get("/", (_, res) =>
     res

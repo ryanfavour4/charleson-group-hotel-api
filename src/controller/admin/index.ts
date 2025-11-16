@@ -1,0 +1,96 @@
+import Admin from "#src/models/admin";
+import { IAdmin } from "#src/types/admin.model";
+import { Request, RequestHandler, Response } from "express";
+import { encryptObject } from "#src/utils/crypt";
+import { isDevEnv } from "#src/utils/isDev";
+import genId from "#src/utils/nanoid";
+import { generateAdminToken } from "#src/utils/jwt";
+
+export const createFirstAdmin: RequestHandler = async (req, res, next) => {
+    try {
+        const { fullName, email, password, role } = req?.body;
+
+        const existingAdmin = await Admin.findOne({ email });
+        if (existingAdmin)
+            return res
+                .status(409)
+                .json({ message: "Starter Admin already exist" });
+
+        const firstAdmin = new Admin({
+            fullName,
+            email,
+            userId: genId(),
+            password,
+            role,
+            emailVerified: true,
+        });
+
+        const token = generateAdminToken({
+            id: firstAdmin._id,
+            email: firstAdmin.email,
+            fullName: firstAdmin.fullName,
+            userId: firstAdmin.userId,
+        });
+
+        await firstAdmin.save(); // pre-save hook hashes password automatically
+
+        const plainAdmin = firstAdmin.toObject();
+        delete plainAdmin.password; // Don't leak password hash
+
+        console.log("First admin created!");
+        return res.status(201).json({
+            message: "First admin created!",
+            user: firstAdmin,
+            token: token,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const loginAdmin: RequestHandler = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password)
+            return res
+                .status(422)
+                .json({ message: "Email & password required" });
+
+        // Select password because schema hides it by default
+        const admin = await Admin.findOne({ email }).select("+password");
+        if (!admin) return res.status(404).json({ message: "Admin not found" });
+
+        const isMatch = await admin.comparePassword(password);
+        if (!isMatch)
+            return res.status(401).json({ message: "Invalid credentials" });
+
+        // Generate token
+        const token = generateAdminToken({
+            id: admin._id,
+            email: admin.email,
+            fullName: admin.fullName,
+            role: admin.role,
+            userId: admin.userId,
+        });
+
+        // remove password from returned admin
+        const safeAdmin = admin.toObject();
+        delete safeAdmin.password;
+
+        return res.status(200).json({
+            message: "Login successful",
+            admin: safeAdmin,
+            token,
+        });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const getAdminUserMe: RequestHandler = async (req: Request, res) => {
+    return res.status(200).json({
+        admin: req.admin,
+    });
+};
