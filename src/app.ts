@@ -104,7 +104,7 @@ app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
 
     if (isHttpError(error)) {
         statusCode = error.status;
-        errorMessage = error.message;
+        errorMessage = `⛓️‍💥 Catch all error (${req.url}):, ${error} \n \n  error msg:${error.message}`;
     }
 
     res.status(statusCode).json({ error: errorMessage });
