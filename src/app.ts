@@ -55,17 +55,20 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 app.use(express.urlencoded({ extended: true }));
 app.use(
     cors({
-        origin: isDevEnv()
-            ? true
-            : (origin, callback) => {
-                  if (!origin || allowedOrigins.includes(origin)) {
-                      callback(null, true);
-                  } else {
-                      callback(
-                          new Error("🔀 CORS not allowed from this origin")
-                      );
-                  }
-              },
+        origin: function (origin, callback) {
+            if (isDevEnv()) return callback(null, true);
+
+            if (!origin) return callback(null, true); // allow mobile / postman
+
+            if (allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+
+            console.log("❌🔀 CORS BLOCKED:", origin);
+            return callback(
+                new Error("❌🔀 CORS not allowed from this origin")
+            );
+        },
         credentials: true, // important if you’re using cookies or sessions
     })
 );
