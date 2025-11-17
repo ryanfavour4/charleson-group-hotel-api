@@ -92,7 +92,13 @@ export async function requireAdminAuthValidation(
             id: string;
         };
 
-        const admin = await Admin.findById(decoded.id).select("-password");
+        const admin = await Admin.findById(decoded.id)
+            .select("-password")
+            .populate({
+                path: "addedBy",
+                select: "fullName role userId _id", // <<–– return only the needed fields
+            });
+
         if (!admin) return res.status(404).json({ message: "Admin not found" });
 
         if (admin.status !== "active")

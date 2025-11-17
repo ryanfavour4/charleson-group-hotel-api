@@ -1152,7 +1152,7 @@
         "/admin/auth/me": {
             "get": {
                 "tags": [
-                    "Auth"
+                    "Admin"
                 ],
                 "summary": "Get authenticated admin",
                 "description": "Returns the currently authenticated admin user's information. Requires a valid access token in the Authorization header.",
@@ -1168,15 +1168,21 @@
                             "application/json": {
                                 "example": {
                                     "admin": {
-                                        "_id": "69191ff327cb747014794c2b",
-                                        "email": "meelii@gmailot.com",
-                                        "userId": "UZW3Y45JYJ",
-                                        "fullName": "Super Admin",
+                                        "_id": "691b4fad810a0b7ac71dbece",
+                                        "email": "calbertod@hieu.in",
+                                        "userId": "8G3DAK9XIE",
+                                        "fullName": "calbertod Hieu",
                                         "emailVerified": true,
+                                        "addedBy": {
+                                            "_id": "69191ff327cb747014794c2b",
+                                            "userId": "UZW3Y45JYJ",
+                                            "fullName": "Super Admin",
+                                            "role": "admin"
+                                        },
                                         "status": "active",
-                                        "role": "admin",
-                                        "createdAt": "2025-11-16T00:50:59.353Z",
-                                        "updatedAt": "2025-11-16T00:50:59.353Z",
+                                        "role": "staff",
+                                        "createdAt": "2025-11-17T16:39:09.064Z",
+                                        "updatedAt": "2025-11-17T16:39:09.064Z",
                                         "__v": 0
                                     }
                                 }
