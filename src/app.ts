@@ -22,6 +22,7 @@ const allowedOrigins = [
     "http://localhost:2025", // frontend dev
     "http://127.0.0.1:2025", // sometimes needed
     "https://charleson-hotel-webapp-v2.vercel.app", // dev
+    "https://charleson-group-hotel-api.onrender.com/", // dev
     "https://charleson-hotel-webapp-v2.vercel.app", // prod
 ];
 
