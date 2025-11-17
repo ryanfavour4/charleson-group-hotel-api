@@ -22,37 +22,11 @@ const allowedOrigins = [
     "http://localhost:2025", // frontend dev
     "http://127.0.0.1:2025", // sometimes needed
     "https://charleson-hotel-webapp-v2.vercel.app", // dev
-    "https://charleson-group-hotel-api.onrender.com/", // dev
+    "https://charleson-group-hotel-api.onrender.com", // dev
     "https://charleson-hotel-webapp-v2.vercel.app", // prod
 ];
 
 // Middleware setup
-app.use(
-    session({
-        secret: getEnv("JWT_SECRET"),
-        resave: false,
-        saveUninitialized: true,
-        store: MongoStore.create({
-            mongoUrl: getEnv("MONGODB_URI"),
-            ttl: 60 * 5, // 5 minutes
-        }),
-        cookie: {
-            secure: getEnv("ENVIRONMENT") === "production",
-            maxAge: 1000 * 60 * 5,
-        },
-    })
-);
-
-app.use(useragent.express());
-app.use(express.json());
-app.use(bodyParser.json());
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-    if (err instanceof SyntaxError && "body" in err) {
-        return res.status(400).json({ message: "Invalid JSON body" });
-    }
-    next(err);
-});
-app.use(express.urlencoded({ extended: true }));
 app.use(
     cors({
         origin: function (origin, callback) {
@@ -72,6 +46,32 @@ app.use(
         credentials: true, // important if you’re using cookies or sessions
     })
 );
+app.use(
+    session({
+        secret: getEnv("JWT_SECRET"),
+        resave: false,
+        saveUninitialized: true,
+        store: MongoStore.create({
+            mongoUrl: getEnv("MONGODB_URI"),
+            ttl: 60 * 5, // 5 minutes
+        }),
+        cookie: {
+            secure: getEnv("ENVIRONMENT") === "production",
+            maxAge: 1000 * 60 * 5,
+        },
+    })
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(bodyParser.json());
+app.use(useragent.express());
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && "body" in err) {
+        return res.status(400).json({ message: "Invalid JSON body" });
+    }
+    next(err);
+});
+
 passport.use(googleStrategy);
 app.use(passport.initialize());
 
