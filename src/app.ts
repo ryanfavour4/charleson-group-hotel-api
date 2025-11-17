@@ -60,7 +60,9 @@ app.use(
                   if (!origin || allowedOrigins.includes(origin)) {
                       callback(null, true);
                   } else {
-                      callback(new Error("CORS not allowed from this origin"));
+                      callback(
+                          new Error("🔀 CORS not allowed from this origin")
+                      );
                   }
               },
         credentials: true, // important if you’re using cookies or sessions
