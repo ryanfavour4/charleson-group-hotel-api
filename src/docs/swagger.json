@@ -440,7 +440,7 @@
                             }
                         }
                     },
-                    "304": {
+                    "409": {
                         "description": "Email already verified",
                         "content": {
                             "application/json": {
@@ -1070,6 +1070,59 @@
                                         "__v": 0
                                     },
                                     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Get authenticated admin",
+                "description": "Returns the currently authenticated admin user's information. Requires a valid access token in the Authorization header.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Admins  route for both staffs and admins!",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "admin": {
+                                        "_id": "69191ff327cb747014794c2b",
+                                        "email": "meelii@gmailot.com",
+                                        "userId": "UZW3Y45JYJ",
+                                        "fullName": "Super Admin",
+                                        "emailVerified": true,
+                                        "status": "active",
+                                        "role": "admin",
+                                        "createdAt": "2025-11-16T00:50:59.353Z",
+                                        "updatedAt": "2025-11-16T00:50:59.353Z",
+                                        "__v": 0
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized or invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthorized"
+                                        }
+                                    }
                                 }
                             }
                         }

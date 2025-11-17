@@ -128,7 +128,7 @@ export const resendVerification: RequestHandler = async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found" });
 
     if (user.emailVerified)
-        return res.status(304).json({ message: "Email already verified" });
+        return res.status(409).json({ message: "Email already verified" });
 
     const newToken = crypto.randomBytes(32).toString("hex");
     const newExpiry = new Date(Date.now() + 1000 * 60 * 60); // 1hr
