@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { requireAdminAuthValidation } from "#src/middleware/auth";
+import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
     createFirstAdmin,
+    createNewAdmin,
     getAdminUserMe,
     loginAdmin,
 } from "#src/controller/admin";
@@ -13,6 +14,12 @@ router.get("/", (req, res) => {
 });
 router.post("/create-first-admin", createFirstAdmin);
 router.post("/login", loginAdmin);
+router.post(
+    "/create-admin",
+    requireAdminAuthValidation,
+    requireRole("admin"),
+    createNewAdmin
+);
 router.get("/me", requireAdminAuthValidation, getAdminUserMe);
 
 export default router;

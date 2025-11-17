@@ -101,7 +101,7 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
         const exists = await Admin.findOne({ email });
         if (exists) {
             return res.status(409).json({
-                message: "An admin/staff with this email already exists",
+                message: "An admin staff with this email already exists",
             });
         }
 
@@ -111,6 +111,7 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
             password,
             role, // e.g. "admin" | "staff"
             userId: genId(),
+            addedBy: req.admin?.id,
             emailVerified: true, // since admin is creating them manually
         });
 
@@ -120,7 +121,7 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
         delete safeAdmin.password;
 
         return res.status(201).json({
-            message: "New admin/staff created successfully",
+            message: "New admin \n staff created successfully",
             admin: safeAdmin,
         });
     } catch (err) {

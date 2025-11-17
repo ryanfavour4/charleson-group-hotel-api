@@ -83,6 +83,7 @@ export async function requireAdminAuthValidation(
 ) {
     try {
         const authHeader = req.headers.authorization;
+
         if (!authHeader || !authHeader.startsWith("Bearer "))
             return res.status(401).json({ message: "No token provided" });
 
@@ -102,4 +103,24 @@ export async function requireAdminAuthValidation(
     } catch (err) {
         return res.status(401).json({ message: "Invalid or expired token" });
     }
+}
+
+export function requireRole(...allowedRoles: string[]) {
+    return (req: Request, res: Response, next: NextFunction) => {
+        const admin = (req as any).admin;
+
+        console.log(
+            "Note: ensure this middleware comes in next after (requireAdminAuthValidation | requireAuthValidation)"
+        );
+
+        if (!admin)
+            return res.status(401).json({ message: "Not authenticated" });
+
+        if (!allowedRoles.includes(admin.role))
+            return res.status(403).json({
+                message: `You do not have permission for this action. Role:${admin.role}`,
+            });
+
+        next();
+    };
 }

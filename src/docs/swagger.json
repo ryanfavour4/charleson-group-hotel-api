@@ -1019,6 +1019,78 @@
                 }
             }
         },
+        "/admin/auth/create-admin": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Create an admin or staff",
+                "description": "This helps you create an admin or staff, requires the role of an admin",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fullName": {
+                                        "type": "string",
+                                        "example": "Super Admin"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "meelii@gmailot.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "Meelii@gmailot.com!"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    }
+                                },
+                                "required": [
+                                    "fullName",
+                                    "email",
+                                    "password",
+                                    "role"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Admin successfully created!",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Admin created!",
+                                    "user": {
+                                        "email": "meelii@gmailot.com",
+                                        "userId": "KNH93KHAU7",
+                                        "fullName": "John Doe",
+                                        "emailVerified": false,
+                                        "status": "active",
+                                        "role": "staff",
+                                        "_id": "69191d4f5e41ee57f5c3310c",
+                                        "createdAt": "2025-11-16T00:39:43.899Z",
+                                        "updatedAt": "2025-11-16T00:39:43.899Z",
+                                        "__v": 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/auth/login": {
             "post": {
                 "tags": [
