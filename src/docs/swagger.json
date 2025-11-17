@@ -1002,7 +1002,6 @@
                                     "user": {
                                         "email": "meelii@gmailot.com",
                                         "userId": "KNH93KHAU7",
-                                        "password": "$2b$10$8IeUGokXfRpC5kr2qv0rS.TrUZ4HJwD3xPsZnOqoOffnFP7vAF7bW",
                                         "fullName": "Super Admin",
                                         "emailVerified": false,
                                         "status": "active",
@@ -1010,6 +1009,64 @@
                                         "_id": "69191d4f5e41ee57f5c3310c",
                                         "createdAt": "2025-11-16T00:39:43.899Z",
                                         "updatedAt": "2025-11-16T00:39:43.899Z",
+                                        "__v": 0
+                                    },
+                                    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/auth/login": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Login to your admin account",
+                "description": "Login to your admin account using email and password.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "meelii@gmailot.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "Meelii@gmailot.com!"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Admins login route for both staffs and admins!",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Admin Login successful",
+                                    "admin": {
+                                        "_id": "69191ff327cb747014794c2b",
+                                        "email": "meelii@gmailot.com",
+                                        "userId": "UZW3Y45JYJ",
+                                        "fullName": "Super Admin",
+                                        "emailVerified": true,
+                                        "status": "active",
+                                        "role": "admin",
+                                        "createdAt": "2025-11-16T00:50:59.353Z",
+                                        "updatedAt": "2025-11-16T00:50:59.353Z",
                                         "__v": 0
                                     },
                                     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."

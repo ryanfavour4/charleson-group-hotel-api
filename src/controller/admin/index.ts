@@ -1,8 +1,6 @@
 import Admin from "#src/models/admin";
 import { IAdmin } from "#src/types/admin.model";
 import { Request, RequestHandler, Response } from "express";
-import { encryptObject } from "#src/utils/crypt";
-import { isDevEnv } from "#src/utils/isDev";
 import genId from "#src/utils/nanoid";
 import { generateAdminToken } from "#src/utils/jwt";
 
@@ -59,6 +57,7 @@ export const loginAdmin: RequestHandler = async (req, res) => {
 
         // Select password because schema hides it by default
         const admin = await Admin.findOne({ email }).select("+password");
+
         if (!admin) return res.status(404).json({ message: "Admin not found" });
 
         const isMatch = await admin.comparePassword(password);
@@ -79,13 +78,53 @@ export const loginAdmin: RequestHandler = async (req, res) => {
         delete safeAdmin.password;
 
         return res.status(200).json({
-            message: "Login successful",
+            message: "Admin Login successful",
             admin: safeAdmin,
             token,
         });
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const createNewAdmin: RequestHandler = async (req, res, next) => {
+    try {
+        const { fullName, email, password, role } = req.body;
+
+        if (!fullName || !email || !password || !role) {
+            return res.status(422).json({
+                message: "Full name, email, password, and role are required",
+            });
+        }
+
+        const exists = await Admin.findOne({ email });
+        if (exists) {
+            return res.status(409).json({
+                message: "An admin/staff with this email already exists",
+            });
+        }
+
+        const newAdmin = new Admin({
+            fullName,
+            email,
+            password,
+            role, // e.g. "admin" | "staff"
+            userId: genId(),
+            emailVerified: true, // since admin is creating them manually
+        });
+
+        await newAdmin.save();
+
+        const safeAdmin = newAdmin.toObject();
+        delete safeAdmin.password;
+
+        return res.status(201).json({
+            message: "New admin/staff created successfully",
+            admin: safeAdmin,
+        });
+    } catch (err) {
+        next(err);
     }
 };
 
