@@ -7,14 +7,15 @@ import swaggerDocs from "swagger-ui-express";
 import swaggerjson from "./docs/swagger.json";
 import passport from "passport";
 import { googleStrategy } from "./configs/passport";
+import { getEnv } from "./utils/env";
+import { isDevEnv } from "./utils/isDev";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import authRouter from "./routes/auth";
 import uploadRouter from "./routes/upload";
 import adminAuthRouter from "./routes/admin";
-import { getEnv } from "./utils/env";
+import usersRouter from "./routes/users";
 import createHttpError, { isHttpError } from "http-errors";
-import { isDevEnv } from "./utils/isDev";
 
 const app = express();
 
@@ -80,6 +81,7 @@ app.use("/api/v1/auth", authRouter);
 app.use("/docs", swaggerDocs.serve, swaggerDocs.setup(swaggerjson));
 app.use("/api/v1/upload", uploadRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
+app.use("/api/v1/users", usersRouter);
 
 app.get("/", (_, res) =>
     res

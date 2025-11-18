@@ -1207,6 +1207,166 @@
                     }
                 }
             }
+        },
+        "/users/all": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get all users",
+                "description": "Returns all the users from the db, but you must be of a certain role permission level. Requires a valid access token in the Authorization header.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully retrieved a list of all users, excluding sensitive fields like password hashes. This endpoint is typically restricted to staff or admin roles.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Users retrieved successfully",
+                                    "users": [
+                                        {
+                                            "_id": "68f825c0dbfb70de8dba0982",
+                                            "email": "ryanfave022@gmail.com",
+                                            "userId": "O4VHY1V5N9",
+                                            "fullName": "Ryan Favour",
+                                            "emailVerified": true,
+                                            "kycStatus": {
+                                                "status": "empty"
+                                            },
+                                            "googleId": "",
+                                            "wallet": {
+                                                "bonus": 0
+                                            },
+                                            "createdAt": "2025-10-22T00:30:56.613Z",
+                                            "updatedAt": "2025-11-17T15:19:14.064Z",
+                                            "role": "user",
+                                            "lastLogin": "2025-11-07T22:26:30.118Z",
+                                            "lastLoginIp": "bccc48d59396ca9527d70f74a8b24b49:611b4493d0287c046e07e56472fd65e2:5896ec9050258f68571ab48eaa713e6f"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized or invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthorized"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get a single user by ID",
+                "description": "Fetch a specific user by their MongoDB ID. Requires a valid admin or staff token. Returns the user's details excluding sensitive fields like the password.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The MongoDB ObjectId of the user",
+                        "schema": {
+                            "type": "string",
+                            "example": "68f825c0dbfb70de8dba0982"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully retrieved the user",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "User retrieved successfully",
+                                    "user": {
+                                        "_id": "68f825c0dbfb70de8dba0982",
+                                        "email": "ryanfave022@gmail.com",
+                                        "userId": "O4VHY1V5N9",
+                                        "fullName": "Ryan Favour",
+                                        "emailVerified": true,
+                                        "kycStatus": {
+                                            "status": "empty"
+                                        },
+                                        "googleId": "",
+                                        "wallet": {
+                                            "bonus": 0
+                                        },
+                                        "createdAt": "2025-10-22T00:30:56.613Z",
+                                        "updatedAt": "2025-11-17T15:19:14.064Z",
+                                        "role": "user",
+                                        "lastLogin": "2025-11-07T22:26:30.118Z",
+                                        "lastLoginIp": "bccc48d59396ca9527d70f74a8b24b49:611b4493d0287c046e07e56472fd65e2:5896ec9050258f68571ab48eaa713e6f"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid user ID format",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Invalid user ID format."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "User with ID 68f825c0dbfb70de8dba0982 not found."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Unauthorized"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden — user does not have required admin/staff role",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Access denied"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
