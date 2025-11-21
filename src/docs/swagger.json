@@ -18,7 +18,23 @@
     "tags": [
         {
             "name": "Auth",
-            "description": "Authentication sector holds the users credentials and validations end point. use it to submit the user that also applies for a loan"
+            "description": ""
+        },
+        {
+            "name": "Upload",
+            "description": ""
+        },
+        {
+            "name": "Admin",
+            "description": ""
+        },
+        {
+            "name": "Users",
+            "description": ""
+        },
+        {
+            "name": "END-OF-ROUTES",
+            "description": ""
         }
     ],
     "components": {
@@ -57,13 +73,13 @@
                 ]
             }
         },
-        "/auth/google/callback": {
+        "/auth/google/?status=success&token=eyj": {
             "get": {
                 "tags": [
                     "Auth"
                 ],
                 "summary": "Google OAuth Callback (Handled Internally)",
-                "description": "This is the callback route that Google redirects to after login. It should not be called directly. Your backend handles this and redirects the user appropriately.",
+                "description": "This is the callback route that Google redirects to after login with google. It should not be called directly. Your backend handles this and redirects the user appropriately to this route on the frontend along side the status and token as query params.",
                 "responses": {
                     "200": {
                         "description": "Redirect or token response handled in backend"
