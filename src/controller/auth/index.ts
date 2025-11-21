@@ -197,6 +197,8 @@ export const login: RequestHandler = async (req, res, next) => {
 
         const plainUser = user.toObject() as Partial<IUser>;
         delete plainUser.password;
+        delete plainUser.verifyToken; // don't expose encrypted IP
+        delete plainUser.verifyTokenExpiry; // don't expose encrypted IP
         delete plainUser.lastLoginIp; // don't expose encrypted IP
 
         if (!user.emailVerified)
