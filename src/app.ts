@@ -13,6 +13,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import authRouter from "./routes/auth";
 import uploadRouter from "./routes/upload";
+import uploadTransparentRouter from "./routes/upload-transparent";
 import adminAuthRouter from "./routes/admin";
 import usersRouter from "./routes/users";
 import createHttpError, { isHttpError } from "http-errors";
@@ -82,6 +83,7 @@ app.use(passport.initialize());
 app.use("/api/v1/auth", authRouter);
 app.use("/docs", swaggerDocs.serve, swaggerDocs.setup(swaggerjson));
 app.use("/api/v1/upload", uploadRouter);
+app.use("/api/v1/upload-transparent", uploadTransparentRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
 app.use("/api/v1/users", usersRouter);
 

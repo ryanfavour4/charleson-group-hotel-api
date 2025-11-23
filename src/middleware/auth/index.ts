@@ -66,10 +66,12 @@ export async function requireAuthValidation(
             id: string;
         };
 
-        const user = await User.findById(decoded.id).select("-password");
+        const user = await User.findById(decoded.id)
+            .populate("avatarUploadId")
+            .select("-password");
         if (!user) return res.status(404).json({ message: "User not found" });
 
-        (req as any).user = user;
+        (req as any).user = user.toObject({ getters: true });
         next();
     } catch {
         return res.status(401).json({ message: "Invalid or expired token" });
@@ -104,7 +106,7 @@ export async function requireAdminAuthValidation(
         if (admin.status !== "active")
             return res.status(403).json({ message: "Admin account inactive" });
 
-        (req as any).admin = admin;
+        (req as any).admin = admin.toObject({ getters: true });
         next();
     } catch (err) {
         return res.status(401).json({ message: "Invalid or expired token" });
@@ -113,7 +115,7 @@ export async function requireAdminAuthValidation(
 
 export function requireRole(...allowedRoles: string[]) {
     return (req: Request, res: Response, next: NextFunction) => {
-        const admin = (req as any).admin;
+        const admin = (req as any).admin.toObject({ getters: true });
 
         console.log(
             "Note: ensure this middleware comes in next after (requireAdminAuthValidation | requireAuthValidation)"

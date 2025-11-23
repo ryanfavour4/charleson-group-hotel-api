@@ -1,0 +1,43 @@
+import { Schema, model } from "mongoose";
+import { IRoomTypes } from "#src/types/room-types.model";
+
+const roomTypeSchema = new Schema<IRoomTypes>(
+    {
+        name: { type: String, required: true, unique: true },
+        description: { type: String },
+        amenities: { type: [String], default: [] },
+        bedType: { type: String, required: true },
+        roomSize: { type: String, required: true },
+        images: { type: [String], default: [] },
+        videos: { type: [String], default: [] },
+        basePrice: { type: Number, required: true },
+        unitCount: { type: Number, required: true, min: 1 },
+        totalRooms: { type: Number, required: true, min: 1 },
+        slug: { type: String, unique: true },
+        maxGuests: { type: Number, required: true, min: 1 },
+        isFeatured: { type: Boolean, default: false },
+        tags: { type: [String], default: [] },
+        hotelId: { type: String, required: true },
+        rating: {
+            average: { type: Number, default: 0 },
+            totalReviews: { type: Number, default: 0 },
+        },
+        likes: { type: Number, default: 0 },
+        status: {
+            type: String,
+            enum: ["active", "inactive"],
+            default: "active",
+        },
+    },
+    { timestamps: true }
+);
+
+// Optional: auto-generate slug from name if not provided
+roomTypeSchema.pre("save", function (next) {
+    if (!this.slug && this.name) {
+        this.slug = this.name.toLowerCase().replace(/\s+/g, "-");
+    }
+    next();
+});
+
+export default model<IRoomTypes>("RoomType", roomTypeSchema);

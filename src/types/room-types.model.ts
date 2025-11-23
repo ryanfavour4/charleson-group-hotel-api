@@ -9,7 +9,8 @@ export interface IRoomTypes extends Document {
     images: string[];
     videos?: string[];
     basePrice: number; // 55643
-    unitCount: number; // number of rooms tied with the room type e.g 5
+    unitCount: number; // number of rooms tied with the room type e.g 5 but changes when each room is booked
+    totalRooms: number; // number of rooms tied with the room type e.g 5 never changes even when room is booked only when rooms are added or deleted
     slug?: string; // appending of the name with hyphenated format e.g (twin-bed-deluxe)
     maxGuests: number; // 8 in most cases i guess but can differ or lessen
     isFeatured?: boolean; // highlight that room with some special badge from the figma design

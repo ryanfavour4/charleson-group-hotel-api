@@ -16,6 +16,11 @@ const userSchema = new Schema<IUserDocument>(
         password: { type: String, select: false },
         fullName: { type: String, required: true },
         avatar: { type: String },
+        avatarUploadId: {
+            type: Schema.Types.ObjectId, // points to another Admin document
+            ref: "Upload",
+            default: null,
+        },
         country: { type: String },
         emailVerified: { type: Boolean, default: false },
         kycStatus: {
@@ -67,5 +72,30 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = function (password: string) {
     return bcrypt.compare(password, this.password);
 };
+
+userSchema.virtual("finalAvatar").get(function () {
+    if (this.avatarUploadId && this.avatarUploadId?.url) {
+        return this.avatarUploadId?.url;
+    }
+    return this.avatar;
+});
+
+userSchema.set("toJSON", {
+    virtuals: true,
+    transform: function (doc, ret) {
+        ret.avatar = ret.finalAvatar;
+        delete ret.finalAvatar;
+        return ret;
+    },
+});
+
+userSchema.set("toObject", {
+    virtuals: true,
+    transform: function (doc, ret) {
+        ret.avatar = ret.finalAvatar;
+        delete ret.finalAvatar;
+        return ret;
+    },
+});
 
 export default model<IUserDocument>("User", userSchema);

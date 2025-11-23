@@ -10,7 +10,10 @@ export const getAllUsers = async (
     try {
         // 1. Efficiently exclude password using .select()
         // 2. Use .lean() to get plain JavaScript objects for performance
-        const users = await User.find().select("-password").lean(); // 'users' is now an array of plain JS objects without the 'password' field
+        const users = await User.find()
+            .populate("avatarUploadId")
+            .select("-password")
+            .lean(); // 'users' is now an array of plain JS objects without the 'password' field
 
         // 3. Use 200 OK status code for successful GET requests
         res.status(200).json({
@@ -40,7 +43,10 @@ export const getUserById = async (
     }
 
     try {
-        const user = await User.findById(id).select("-password").lean(); // 'users' is now an array of plain JS objects without the 'password' field
+        const user = await User.findById(id)
+            .populate("avatarUploadId")
+            .select("-password")
+            .lean(); // 'users' is now an array of plain JS objects without the 'password' field
 
         // --- Mongoose/API Improvement 2: Handle 404 Not Found ---
         if (!user) {

@@ -1,0 +1,32 @@
+export function resolveUploadFolder(type: string, ownerId?: string) {
+    const base = "charleson-hotel";
+    switch (type) {
+        case "profile":
+            return `${base}/profiles/${ownerId ?? "misc"}`;
+        case "room-image":
+            return `${base}/room-types/images/${ownerId ?? "misc"}`;
+        case "room-video":
+            return `${base}/room-types/videos/${ownerId ?? "misc"}`;
+        case "room":
+            return `${base}/rooms/${ownerId ?? "misc"}`;
+        case "kyc-document":
+            return `${base}/kyc/${ownerId ?? "misc"}`;
+        case "hotel-logo":
+            return `${base}/hotels/${ownerId ?? "misc"}`;
+        default:
+            return `${base}/misc/${ownerId ?? "misc"}`;
+    }
+}
+
+export const allowedMime: Record<string, string[]> = {
+    profile: ["image/jpeg", "image/png", "image/webp", "image/avif"],
+    "room-image": ["image/jpeg", "image/png", "image/webp", "image/avif"],
+    "room-video": [
+        "video/mp4",
+        "video/quicktime",
+        "video/webm",
+        "video/x-msvideo",
+    ],
+    "kyc-document": ["image/jpeg", "image/png", "application/pdf"],
+    "hotel-logo": ["image/png", "image/svg+xml", "image/jpeg"],
+};

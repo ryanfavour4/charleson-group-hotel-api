@@ -160,7 +160,9 @@ export const login: RequestHandler = async (req, res, next) => {
             });
 
         // Explicitly select password since it's excluded in schema
-        const user = await User.findOne({ email }).select("+password");
+        const user = await User.findOne({ email })
+            .populate("avatarUploadId")
+            .select("+password");
 
         if (!user)
             return res.status(404).json({ message: "Invalid credentials" });

@@ -25,6 +25,10 @@
             "description": ""
         },
         {
+            "name": "Upload Transparent",
+            "description": ""
+        },
+        {
             "name": "Admin",
             "description": ""
         },
@@ -879,10 +883,169 @@
                 }
             }
         },
-        "/upload/image": {
+        "/upload/files": {
             "post": {
                 "tags": [
                     "Upload"
+                ],
+                "summary": "Upload files (User)",
+                "description": "Upload one or multiple files to Cloudinary.   Requires user authentication.   `type` determines upload category (e.g., profile, kyc-document, room-image).   Some types may be restricted from normal users.\n",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "files": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "profile",
+                                        "description": "Defines where the file is stored and what validation rules apply.\nAllowed values:\n  - profile\n  - room-image\n  - room-video\n  - kyc-document\n  - hotel-logo\n"
+                                    },
+                                    "ownerId": {
+                                        "type": "string",
+                                        "example": "admin_12345",
+                                        "description": "Optional. Used for grouping under a user/admin."
+                                    }
+                                },
+                                "required": [
+                                    "files",
+                                    "type"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Upload successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "uploads": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing required fields (type or files)"
+                    },
+                    "403": {
+                        "description": "User attempted to upload a restricted asset type"
+                    },
+                    "422": {
+                        "description": "Invalid file format or size"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/upload/files/admin": {
+            "post": {
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "Upload files (Admin)",
+                "description": "Upload one or multiple files to Cloudinary.   Only accessible by admins.   Admins can upload all asset types (room-image, room-video, hotel-logo, etc.)\n",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "files": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "room-image"
+                                    },
+                                    "ownerId": {
+                                        "type": "string",
+                                        "example": "admin_23456"
+                                    }
+                                },
+                                "required": [
+                                    "files",
+                                    "type"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Upload successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "uploads": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing required fields"
+                    },
+                    "422": {
+                        "description": "Invalid file format or size"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/upload-transparent/image": {
+            "post": {
+                "tags": [
+                    "Upload Transparent"
                 ],
                 "summary": "Upload an image file",
                 "description": "Uploads a single image file (e.g. user profile picture or hotel image).",

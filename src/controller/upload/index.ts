@@ -1,93 +1,101 @@
-// import { Request, RequestHandler, Response } from "express";
-// import fs from "fs";
-// import path from "path";
-// import removeBg from "#src/helpers/remove-bg";
+import { uploadBufferToCloudinary } from "#src/configs/cloudinary";
+import Upload from "#src/models/upload";
+import genId from "#src/utils/nanoid";
+import {
+    allowedMime,
+    resolveUploadFolder,
+} from "#src/utils/resolve-upload-folder";
+import { Request, Response } from "express";
 
-// export const uploadImage: RequestHandler = async (
-//     req: Request,
-//     res: Response
-// ) => {
-//     try {
-//         if (!req.file) {
-//             return res.status(400).json({ error: "No file uploaded" });
-//         }
-
-//         // 1) Call remove.bg
-//         const outputBuffer = await removeBg(req.file.path);
-
-//         // 2) Save as PNG locally
-//         const outputPath = path.join(
-//             "src",
-//             "uploads",
-//             `${Date.now()}-nobg.png`
-//         );
-//         fs.writeFileSync(outputPath, outputBuffer);
-
-//         // 3) (Optional) Save to MongoDB here if you want
-//         // const savedImage = await Image.create({
-//         //   originalName: req.file.originalname,
-//         //   mimeType: "image/png",
-//         //   data: outputBuffer,
-//         // });
-
-//         // 4) Clean up temp uploaded file
-//         fs.unlinkSync(req.file.path);
-
-//         res.status(201).json({
-//             message: "Image processed successfully",
-//             filePath: outputPath,
-//             // imageId: savedImage?._id,
-//         });
-//     } catch (err) {
-//         console.error(err);
-//         res.status(500).json({ error: "Failed to process image" });
-//     }
-// };
-
-import { Request, Response, RequestHandler } from "express";
-import fs from "fs";
-import path from "path";
-import removeBg from "#src/helpers/remove-bg";
-import { getEnv } from "#src/utils/env";
-
-export const uploadImage: RequestHandler = async (
-    req: Request,
-    res: Response
-) => {
+/**
+ * Accepts: multipart/form-data
+ * - files[] (one or many)
+ * - type (string) REQUIRED e.g. "room-image", "room-video", "profile", "kyc-document"
+ * - ownerId (optional) -> used for folder grouping and owner link in DB
+ *
+ * Validates mime types per type, uploads each file to Cloudinary in the resolved folder,
+ * and saves a record in Upload collection. Returns array of saved Upload docs.
+ */
+export const uploadFiles = async (req: Request, res: Response) => {
     try {
-        if (!req.file) {
-            return res.status(400).json({ error: "No file uploaded" });
+        const files = (req.files as Express.Multer.File[]) || [];
+        const { type, ownerId } = req.body;
+
+        if (!type)
+            return res.status(400).json({ message: "Upload type is required" });
+        if (!files.length)
+            return res.status(400).json({ message: "No files uploaded" });
+
+        // Validate mime types for this type (if whitelist exists)
+        const whitelist = allowedMime[type];
+        if (whitelist) {
+            for (const f of files) {
+                if (!whitelist.includes(f.mimetype)) {
+                    return res.status(422).json({
+                        message: `Invalid file type for ${type}. Allowed: ${whitelist.join(
+                            ", "
+                        )}`,
+                        file: f.originalname,
+                        mimetype: f.mimetype,
+                    });
+                }
+            }
         }
 
-        // 1️⃣ Ensure upload folder exists (runtime, outside src)
-        const uploadDir = path.resolve(
-            process.cwd(),
-            `${
-                getEnv("ENVIRONMENT") === "development"
-                    ? "src/uploads"
-                    : "dist/uploads"
-            }`
-        );
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, { recursive: true });
+        // Optional per-type size limits (example)
+        for (const f of files) {
+            if (type === "profile" && f.size > 5 * 1024 * 1024) {
+                return res.status(422).json({
+                    message: "Profile images must be <= 5MB",
+                    file: f.originalname,
+                });
+            }
+            if (type === "room-video" && f.size > 150 * 1024 * 1024) {
+                return res.status(422).json({
+                    message: "Room videos must be <= 150MB",
+                    file: f.originalname,
+                });
+            }
         }
 
-        // 2️⃣ Process image
-        const outputBuffer = await removeBg(req.file.path);
+        const folder = resolveUploadFolder(type, ownerId);
+        const results = [];
 
-        // 3️⃣ Save processed image
-        const outputPath = path.join(uploadDir, `${Date.now()}-nobg.png`);
-        await fs.promises.writeFile(outputPath, outputBuffer);
+        for (const f of files) {
+            // create stable asset id
+            const assetId = genId();
+            // choose public id for clarity
+            const publicId = `${type}-${assetId}`;
 
-        // 4️⃣ Clean up temp file
-        await fs.promises.unlink(req.file.path);
+            // ask cloudinary to auto-detect resource type
+            const uploadRes = await uploadBufferToCloudinary(f.buffer, {
+                folder,
+                public_id: publicId,
+                asset_id: assetId,
+                resource_type: "auto",
+            });
 
-        res.status(201).json({
-            message: "Image processed successfully",
-            filePath: outputPath,
-        });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: "Failed to process image" });
+            // build payload to save to Mongo
+            const payload = {
+                url: uploadRes.secure_url,
+                publicId: uploadRes.public_id,
+                assetId: uploadRes.asset_id || assetId,
+                type,
+                resourceType: uploadRes.resource_type,
+                ownerId: ownerId || null,
+            };
+
+            const saved = await Upload.create(payload);
+            results.push(saved);
+        }
+
+        return res
+            .status(201)
+            .json({ message: "Upload successful", uploads: results });
+    } catch (err: any) {
+        console.error("uploadFiles error:", err);
+        return res
+            .status(500)
+            .json({ message: "Upload failed", error: err.message || err });
     }
 };
