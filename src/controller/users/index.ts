@@ -39,7 +39,7 @@ export const getAllUsers = async (
 
         return res.status(200).json({
             pagination: {
-                total, // total records in DB
+                totalDbRecord: total, // total records in DB
                 page: pageNum, // current page number (1-based)
                 limit: limitNum, // how many per page
                 totalPages: Math.ceil(total / limitNum), // computed pages

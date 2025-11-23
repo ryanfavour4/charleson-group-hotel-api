@@ -115,7 +115,7 @@ export async function requireAdminAuthValidation(
 
 export function requireRole(...allowedRoles: string[]) {
     return (req: Request, res: Response, next: NextFunction) => {
-        const admin = (req as any).admin.toObject({ getters: true });
+        const admin = (req as any).admin;
 
         console.log(
             "Note: ensure this middleware comes in next after (requireAdminAuthValidation | requireAuthValidation)"

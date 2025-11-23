@@ -1392,20 +1392,48 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Get all users",
-                "description": "Returns all the users from the db, but you must be of a certain role permission level. Requires a valid access token in the Authorization header.",
+                "summary": "Get all users (paginated)",
+                "description": "Returns paginated users from the database. Requires admin/staff role. Requires a valid access token in the Authorization header.",
                 "security": [
                     {
                         "bearerAuth": []
                     }
                 ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        },
+                        "description": "Page number"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        },
+                        "description": "Number of users per page"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "Successfully retrieved a list of all users, excluding sensitive fields like password hashes. This endpoint is typically restricted to staff or admin roles.",
+                        "description": "Successfully retrieved paginated users",
                         "content": {
                             "application/json": {
                                 "example": {
                                     "message": "Users retrieved successfully",
+                                    "pagination": {
+                                        "page": 1,
+                                        "limit": 20,
+                                        "totalDbRecord": 134,
+                                        "totalPages": 7
+                                    },
                                     "users": [
                                         {
                                             "_id": "68f825c0dbfb70de8dba0982",
@@ -1424,7 +1452,7 @@
                                             "updatedAt": "2025-11-17T15:19:14.064Z",
                                             "role": "user",
                                             "lastLogin": "2025-11-07T22:26:30.118Z",
-                                            "lastLoginIp": "bccc48d59396ca9527d70f74a8b24b49:611b4493d0287c046e07e56472fd65e2:5896ec9050258f68571ab48eaa713e6f"
+                                            "lastLoginIp": "bccc48d..."
                                         }
                                     ]
                                 }
