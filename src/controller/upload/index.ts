@@ -83,10 +83,16 @@ export const uploadFiles = async (req: Request, res: Response) => {
                 type,
                 resourceType: uploadRes.resource_type,
                 ownerId: ownerId || null,
+                ownerModel: req.user ? "User" : "Admin",
             };
 
             const saved = await Upload.create(payload);
-            results.push(saved);
+            const populated = await Upload.findById(saved._id).populate({
+                path: "ownerId",
+                select: "fullName email role",
+            });
+
+            results.push(populated);
         }
 
         return res

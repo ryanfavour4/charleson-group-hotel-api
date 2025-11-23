@@ -12,7 +12,17 @@ const uploadSchema = new Schema<IUploadTypes>(
             enum: ["image", "video", "raw"],
             required: true,
         },
-        ownerId: { type: String },
+        // 👇 THIS replaces your ownerId string
+        ownerId: {
+            type: Schema.Types.ObjectId,
+            refPath: "ownerModel",
+        },
+        // 👇 tells mongoose which collection to reference
+        ownerModel: {
+            type: String,
+            enum: ["User", "Admin"],
+        },
+
         uploadedAt: { type: Date, default: Date.now },
     },
     { timestamps: true }

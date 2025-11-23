@@ -74,8 +74,9 @@ userSchema.methods.comparePassword = function (password: string) {
 };
 
 userSchema.virtual("finalAvatar").get(function () {
-    if (this.avatarUploadId && this.avatarUploadId?.url) {
-        return this.avatarUploadId?.url;
+    const upload: any = this.avatarUploadId;
+    if (upload && upload.url) {
+        return upload.url;
     }
     return this.avatar;
 });

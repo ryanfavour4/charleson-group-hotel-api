@@ -24,19 +24,7 @@ export interface IUser extends Document {
     fullName: string;
     finalAvatar?: string;
     avatar?: string;
-    avatarUploadId?: {
-        url: string;
-        publicId: string;
-        assetId: string;
-        type: string;
-        resourceType: string;
-        ownerId: string;
-        _id: string;
-        uploadedAt: string;
-        createdAt: string;
-        updatedAt: string;
-        __v: number;
-    };
+    avatarUploadId?: string;
     country?: string;
     emailVerified: boolean;
     kycStatus: KycStatus;
