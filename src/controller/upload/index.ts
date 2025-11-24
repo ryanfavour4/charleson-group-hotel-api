@@ -83,7 +83,7 @@ export const uploadFiles = async (req: Request, res: Response) => {
                 type,
                 resourceType: uploadRes.resource_type,
                 ownerId: ownerId || null,
-                ownerModel: req.user ? "User" : "Admin",
+                ownerModel: req.user ? "User" : "Admin", // check for user not admin, the admin can be either a staff or admin by role (req.admin.role ["staff" | "admin"]).
             };
 
             const saved = await Upload.create(payload);

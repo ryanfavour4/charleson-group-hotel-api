@@ -1,6 +1,5 @@
 import Admin from "#src/models/admin";
-import { IAdmin } from "#src/types/admin.model";
-import { Request, RequestHandler, Response } from "express";
+import { Request, RequestHandler } from "express";
 import genId from "#src/utils/nanoid";
 import { generateAdminToken } from "#src/utils/jwt";
 
@@ -56,7 +55,12 @@ export const loginAdmin: RequestHandler = async (req, res) => {
                 .json({ message: "Email & password required" });
 
         // Select password because schema hides it by default
-        const admin = await Admin.findOne({ email }).select("+password");
+        const admin = await Admin.findOne({ email })
+            .select("+password")
+            .populate({
+                path: "addedBy",
+                select: "fullName role userId _id", // <<–– return only the needed fields
+            });
 
         if (!admin) return res.status(404).json({ message: "Admin not found" });
 

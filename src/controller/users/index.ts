@@ -1,12 +1,8 @@
 import User from "#src/models/user";
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 import { Types } from "mongoose";
 
-export const getAllUsers = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
+export const getAllUsers: RequestHandler = async (req, res, next) => {
     try {
         // Read page & limit from query string (strings by default)
         // If not provided, default page="1" and limit="50"
@@ -53,11 +49,7 @@ export const getAllUsers = async (
     }
 };
 
-export const getUserById = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
+export const getUserById: RequestHandler = async (req, res, next) => {
     const id = req.params.id as string;
 
     // --- Mongoose/API Improvement 1: Validate ID Format ---

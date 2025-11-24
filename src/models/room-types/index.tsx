@@ -8,14 +8,19 @@ const roomTypeSchema = new Schema<IRoomTypes>(
         amenities: { type: [String], default: [] },
         bedType: { type: String, required: true },
         roomSize: { type: String, required: true },
-        images: { type: [String], default: [] },
-        videos: { type: [String], default: [] },
+        // 🔥 Reference Upload IDs instead of raw strings
+        images: [{ type: Schema.Types.ObjectId, ref: "Upload", default: [] }],
+        videos: [{ type: Schema.Types.ObjectId, ref: "Upload", default: [] }],
         basePrice: { type: Number, required: true },
         unitCount: { type: Number, required: true, min: 1 },
         totalRooms: { type: Number, required: true, min: 1 },
         slug: { type: String, unique: true },
         maxGuests: { type: Number, required: true, min: 1 },
         isFeatured: { type: Boolean, default: false },
+        addedBy: {
+            type: Schema.Types.ObjectId, // points to another Admin document
+            ref: "Admin",
+        },
         tags: { type: [String], default: [] },
         hotelId: { type: String, required: true },
         rating: {
