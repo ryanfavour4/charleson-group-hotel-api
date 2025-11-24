@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { IRoomTypes } from "#src/types/room-types.model";
+import { IRoomTypes } from "#src/types/room-type.model";
 
 const roomTypeSchema = new Schema<IRoomTypes>(
     {
