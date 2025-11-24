@@ -19,14 +19,26 @@ export function resolveUploadFolder(type: string, ownerId?: string) {
 }
 
 export const allowedMime: Record<string, string[]> = {
-    profile: ["image/jpeg", "image/png", "image/webp", "image/avif"],
-    "room-image": ["image/jpeg", "image/png", "image/webp", "image/avif"],
+    profile: [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+    ],
+    "room-image": [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+    ],
     "room-video": [
         "video/mp4",
         "video/quicktime",
         "video/webm",
         "video/x-msvideo",
     ],
-    "kyc-document": ["image/jpeg", "image/png", "application/pdf"],
-    "hotel-logo": ["image/png", "image/svg+xml", "image/jpeg"],
+    "kyc-document": ["image/jpeg", "image/jpg", "image/png", "application/pdf"],
+    "hotel-logo": ["image/png", "image/jpg", "image/svg+xml", "image/jpeg"],
 };

@@ -51,6 +51,63 @@ export const validateSignup = (
     next();
 };
 
+export async function requireAnyAuthRoleValidation(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ message: "No token provided" });
+        }
+
+        const token = authHeader.split(" ")[1];
+
+        let decoded: any = null;
+
+        // Try USER secret first
+        try {
+            decoded = jwt.verify(token, getEnv("JWT_SECRET"));
+            const user = await User.findById(decoded.id)
+                .populate("avatarUploadId")
+                .select("-password");
+
+            if (user) {
+                req.user = user.toObject({ getters: true });
+                return next();
+            }
+        } catch {}
+
+        // Try ADMIN secret next
+        try {
+            decoded = jwt.verify(token, getEnv("ADMIN_JWT_SECRET"));
+            const admin = await Admin.findById(decoded.id)
+                .select("-password")
+                .populate({
+                    path: "addedBy",
+                    select: "fullName role userId _id",
+                });
+
+            if (admin) {
+                if (admin.status !== "active") {
+                    return res.status(403).json({
+                        message: "Admin account inactive",
+                    });
+                }
+                req.admin = admin.toObject({ getters: true });
+                return next();
+            }
+        } catch {}
+
+        return res.status(401).json({
+            message: "Invalid or expired token",
+        });
+    } catch (err) {
+        return res.status(401).json({ message: "Auth failed" });
+    }
+}
+
 export async function requireAuthValidation(
     req: Request,
     res: Response,

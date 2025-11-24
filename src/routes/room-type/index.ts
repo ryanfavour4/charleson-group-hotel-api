@@ -1,21 +1,20 @@
 import { Router } from "express";
-import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
-import { getAllUsers, getUserById } from "#src/controller/user";
+import {
+    requireAdminAuthValidation,
+    requireAnyAuthRoleValidation,
+    requireRole,
+} from "#src/middleware/auth";
+import { createRoomType, getRoomTypes } from "#src/controller/room-type";
 
 const router = Router();
 
-router.get(
-    "/all",
+router.post(
+    "/create",
     requireAdminAuthValidation,
     requireRole("admin", "staff"),
-    getAllUsers
+    createRoomType
 );
 
-router.get(
-    "/:id",
-    requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    getUserById
-);
+router.get("/all", getRoomTypes);
 
 export default router;

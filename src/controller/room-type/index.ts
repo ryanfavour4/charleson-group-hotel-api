@@ -14,11 +14,10 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             images = [],
             videos = [],
             basePrice,
-            unitCount,
             totalRooms,
             maxGuests,
             tags = [],
-            hotelId,
+            hotelId = "6924639c05a5fcd9196facd8",
         } = req.body;
 
         // --- VALIDATION ---
@@ -27,7 +26,6 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             !bedType ||
             !roomSize ||
             !basePrice ||
-            !unitCount ||
             !totalRooms ||
             !maxGuests ||
             !hotelId
@@ -35,6 +33,15 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             return res.status(400).json({
                 message: "Missing required fields",
             });
+        }
+
+        // create slug + prevent duplicates
+        const slug = name.toLowerCase().replace(/\s+/g, "-");
+        const exists = await RoomTypes.findOne({ slug });
+        if (exists) {
+            return res
+                .status(400)
+                .json({ message: "Room type already exists" });
         }
 
         // --- VALIDATE UPLOAD IDS ---
@@ -51,9 +58,17 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
         // Check existence in Upload collection
         const existingUploads = await Upload.find({ _id: { $in: allIds } });
 
-        if (existingUploads.length !== allIds.length) {
+        // Extract only the IDs of the uploads from DB
+        const existingIds = existingUploads.map((u) => u.id.toString());
+
+        // Find missing IDs
+        const invalidUploads = allIds.filter((id) => !existingIds.includes(id));
+
+        if (invalidUploads.length > 0) {
             return res.status(400).json({
                 message: "One or more upload IDs do not exist",
+                validUploads: existingUploads, // full upload objects that exist
+                invalidUploads, // array of IDs that are missing
             });
         }
 
@@ -67,7 +82,6 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             images,
             videos,
             basePrice,
-            unitCount,
             totalRooms,
             maxGuests,
             tags,
@@ -79,7 +93,7 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
         const populated = await roomType.populate([
             { path: "images" },
             { path: "videos" },
-            { path: "addedBy", select: "name email" },
+            { path: "addedBy", select: "fullName role email" },
         ]);
 
         return res.status(201).json({
@@ -90,5 +104,39 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
         console.log("CREATE ROOM TYPE ERROR:", error);
         // Error handling remains correct
         next(error);
+    }
+};
+
+export const getRoomTypes: RequestHandler = async (req, res, next) => {
+    try {
+        const { hotelId, page = 1, limit = 50 } = req.query;
+
+        const query: any = {};
+        if (hotelId) query.hotelId = hotelId;
+
+        const skip = (Number(page) - 1) * Number(limit);
+
+        const roomTypes = await RoomTypes.find(query)
+            .populate("images")
+            .populate("videos")
+            .populate("addedBy", "fullName email role")
+            .skip(skip)
+            .limit(Number(limit))
+            .lean();
+
+        const total = await RoomTypes.countDocuments(query);
+
+        return res.status(200).json({
+            message: "Room types fetched successfully",
+            data: roomTypes,
+            pagination: {
+                page: Number(page),
+                limit: Number(limit),
+                totalDbRecord: total,
+                totalPages: Math.ceil(total / Number(limit)),
+            },
+        });
+    } catch (err) {
+        next(err);
     }
 };

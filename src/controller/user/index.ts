@@ -35,9 +35,9 @@ export const getAllUsers: RequestHandler = async (req, res, next) => {
 
         return res.status(200).json({
             pagination: {
-                totalDbRecord: total, // total records in DB
                 page: pageNum, // current page number (1-based)
                 limit: limitNum, // how many per page
+                totalDbRecord: total, // total records in DB
                 totalPages: Math.ceil(total / limitNum), // computed pages
             },
             message: "Users retrieved successfully",
