@@ -1,9 +1,9 @@
-import RoomTypes from "#src/models/room-types";
+import RoomTypes from "#src/models/room-type";
 import Upload from "#src/models/upload";
-import { Request, Response } from "express";
+import { RequestHandler } from "express";
 import mongoose from "mongoose";
 
-export const createRoomType = async (req: Request, res: Response) => {
+export const createRoomType: RequestHandler = async (req, res, next) => {
     try {
         const {
             name,
@@ -86,10 +86,9 @@ export const createRoomType = async (req: Request, res: Response) => {
             message: "Room type created successfully",
             data: populated,
         });
-    } catch (error: any) {
+    } catch (error) {
         console.log("CREATE ROOM TYPE ERROR:", error);
-        return res.status(500).json({
-            message: error.message || "Internal server error",
-        });
+        // Error handling remains correct
+        next(error);
     }
 };

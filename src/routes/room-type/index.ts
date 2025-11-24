@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
-import { getAllUsers, getUserById } from "#src/controller/users";
+import { getAllUsers, getUserById } from "#src/controller/user";
 
 const router = Router();
 

@@ -15,7 +15,7 @@ import authRouter from "./routes/auth";
 import uploadRouter from "./routes/upload";
 import uploadTransparentRouter from "./routes/upload-transparent";
 import adminAuthRouter from "./routes/admin";
-import usersRouter from "./routes/users";
+import usersRouter from "./routes/user";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
@@ -116,7 +116,13 @@ app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
         errorMessage = `⛓️‍💥 Catch all error (${req.url}):, ${error} \n \n  error msg:${error.message}`;
     }
 
-    res.status(statusCode).json({ error: errorMessage });
+    res.status(statusCode).json({
+        error: {
+            errorMessage: `${errorMessage} - ⛓️‍💥 Catch all error (${
+                req.url
+            }):, ${error} \n \n  error msg:${JSON.stringify(error)}`,
+        },
+    });
 });
 
 export default app;
