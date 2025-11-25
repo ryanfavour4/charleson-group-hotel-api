@@ -1805,48 +1805,87 @@
                             "application/json": {
                                 "example": {
                                     "message": "Room types fetched successfully",
+                                    "data": [
+                                        {
+                                            "_id": "6925491fa1c....",
+                                            "name": "Luxury Deluxe",
+                                            "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
+                                            "amenities": [
+                                                "AC",
+                                                "Chandelier",
+                                                "Shower",
+                                                "Smart TV",
+                                                "Golden Towel"
+                                            ],
+                                            "bedType": "Luxury Mon'claire Bed",
+                                            "roomSize": "250 sqm",
+                                            "images": [
+                                                {
+                                                    "_id": "6924572cec30f33....",
+                                                    "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1763989291/charleson-hotel/room-types/images/69191ff327cb747014794c2b/room-image-IIEZVQT2IN.jpg",
+                                                    "publicId": "charleson-hotel/room-types/images/69191ff327cb747014794c2b/room-image-IIEZVQT2IN",
+                                                    "assetId": "95a7adee05895442fc92dc3ea4b5153f",
+                                                    "type": "room-image",
+                                                    "resourceType": "image",
+                                                    "ownerId": "69191ff327cb747014794c2b",
+                                                    "ownerModel": "Admin",
+                                                    "uploadedAt": "2025-11-24T13:01:32.548Z",
+                                                    "createdAt": "2025-11-24T13:01:32.548Z",
+                                                    "updatedAt": "2025-11-24T13:01:32.548Z",
+                                                    "__v": 0
+                                                }
+                                            ],
+                                            "videos": [
+                                                {
+                                                    "_id": "6924797a57a863....",
+                                                    "url": "https://res.cloudinary.com/dafy8klmo/video/upload/v1763998072/charleson-hotel/room-types/videos/69191ff327cb747014794c2b/room-video-2WLCW9T0S2.mp4",
+                                                    "publicId": "charleson-hotel/room-types/videos/69191ff327cb747014794c2b/room-video-2WLCW9T0S2",
+                                                    "assetId": "b4e7db75f3986227e3ea515ab0ccf979",
+                                                    "type": "room-video",
+                                                    "resourceType": "video",
+                                                    "ownerId": "69191ff327cb747014794c2b",
+                                                    "ownerModel": "Admin",
+                                                    "uploadedAt": "2025-11-24T15:27:54.074Z",
+                                                    "createdAt": "2025-11-24T15:27:54.079Z",
+                                                    "updatedAt": "2025-11-24T15:27:54.079Z",
+                                                    "__v": 0
+                                                }
+                                            ],
+                                            "basePrice": 15000,
+                                            "unitCount": 0,
+                                            "totalRooms": 10,
+                                            "slug": "luxury-deluxe",
+                                            "maxGuests": 5,
+                                            "isFeatured": false,
+                                            "addedBy": {
+                                                "_id": "69191ff327cb747....",
+                                                "email": "meelii@gmailot.com",
+                                                "fullName": "Super Admin",
+                                                "role": "admin"
+                                            },
+                                            "tags": [
+                                                "Seaside view",
+                                                "Quiet floor",
+                                                "Free cancellation",
+                                                "Near elevator"
+                                            ],
+                                            "hotelId": "6924639c05a5fcd91...",
+                                            "rating": {
+                                                "average": 0,
+                                                "totalReviews": 0
+                                            },
+                                            "likes": 0,
+                                            "status": "active",
+                                            "createdAt": "2025-11-25T06:13:51.904Z",
+                                            "updatedAt": "2025-11-25T06:13:51.904Z",
+                                            "__v": 0
+                                        }
+                                    ],
                                     "pagination": {
                                         "page": 1,
                                         "limit": 20,
-                                        "totalDbRecord": 134,
-                                        "totalPages": 7
-                                    },
-                                    "data": [
-                                        {
-                                            "_id": "68f825c0dbfb70de8dba0982",
-                                            "email": "ryanfave022@gmail.com",
-                                            "userId": "O4VHY1V5N9",
-                                            "fullName": "Ryan Favour",
-                                            "emailVerified": true,
-                                            "kycStatus": {
-                                                "status": "empty"
-                                            },
-                                            "googleId": "",
-                                            "wallet": {
-                                                "bonus": 0
-                                            },
-                                            "createdAt": "2025-10-22T00:30:56.613Z",
-                                            "updatedAt": "2025-11-17T15:19:14.064Z",
-                                            "role": "user",
-                                            "lastLogin": "2025-11-07T22:26:30.118Z",
-                                            "lastLoginIp": "bccc48d..."
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized or invalid token",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Unauthorized"
-                                        }
+                                        "totalDbRecord": 1,
+                                        "totalPages": 1
                                     }
                                 }
                             }
