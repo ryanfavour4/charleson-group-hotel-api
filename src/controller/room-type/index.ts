@@ -2,6 +2,7 @@ import RoomTypes from "#src/models/room-type";
 import Upload from "#src/models/upload";
 import { RequestHandler } from "express";
 import mongoose from "mongoose";
+import { getOrCreateDefaultHotel } from "../hotel";
 
 export const createRoomType: RequestHandler = async (req, res, next) => {
     try {
@@ -17,8 +18,9 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             totalRooms,
             maxGuests,
             tags = [],
-            hotelId = "6924639c05a5fcd9196facd8",
         } = req.body;
+
+        const hotel = await getOrCreateDefaultHotel();
 
         // --- VALIDATION ---
         if (
@@ -27,8 +29,7 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             !roomSize ||
             !basePrice ||
             !totalRooms ||
-            !maxGuests ||
-            !hotelId
+            !maxGuests
         ) {
             return res.status(400).json({
                 message: "Missing required fields",
@@ -85,7 +86,7 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             totalRooms,
             maxGuests,
             tags,
-            hotelId,
+            hotel: hotel._id,
             addedBy: req.admin?._id, // admin middleware
             slug: name.toLowerCase().replace(/\s+/g, "-"),
         });

@@ -6,6 +6,7 @@ export interface IHotel extends Document {
     description?: string;
     address?: string;
     city?: string;
+    logo?: string;
     state?: string;
     country?: string;
     phone?: string;
