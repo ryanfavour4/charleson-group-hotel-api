@@ -15,7 +15,7 @@ export interface IRoomTypes extends Document {
     maxGuests: number; // 8 in most cases i guess but can differ or lessen
     isFeatured?: boolean; // highlight that room with some special badge from the figma design
     tags?: string[]; // ["sea view", "balcony", "luxury"]
-    hotelId: string; // we will default to 1 or something strongly tied to charleson hotel
+    hotelId?: string; // we will default to 1 or something strongly tied to charleson hotel
     rating: {
         average: number;
         totalReviews: number;

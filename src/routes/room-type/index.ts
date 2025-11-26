@@ -4,7 +4,11 @@ import {
     requireAnyAuthRoleValidation,
     requireRole,
 } from "#src/middleware/auth";
-import { createRoomType, getRoomTypes } from "#src/controller/room-type";
+import {
+    createRoomType,
+    getRoomTypes,
+    updateRoomType,
+} from "#src/controller/room-type";
 
 const router = Router();
 
@@ -16,5 +20,12 @@ router.post(
 );
 
 router.get("/all", getRoomTypes);
+
+router.put(
+    "/update",
+    requireAdminAuthValidation,
+    requireRole("admin", "staff"),
+    updateRoomType
+);
 
 export default router;

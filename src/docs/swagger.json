@@ -1893,6 +1893,196 @@
                     }
                 }
             }
+        },
+        "/room-types/update/{id}": {
+            "put": {
+                "tags": [
+                    "Room Types"
+                ],
+                "summary": "Edit a room type (deluxe, luxury, standard etc)",
+                "description": "This helps you edit or update a room type, requires the role of an admin",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The MongoDB ObjectId of the user",
+                        "schema": {
+                            "type": "string",
+                            "example": "68f825c0dbfb70de8dba0982"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "name": "Luxury Deluxe",
+                                "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
+                                "amenities": [
+                                    "AC",
+                                    "Chandelier",
+                                    "Shower",
+                                    "Smart TV",
+                                    "Golden Towel"
+                                ],
+                                "bedType": "Luxury Mon'claire Bed",
+                                "roomSize": "250 sqm",
+                                "images": [
+                                    "6924572cec30f3351262973e",
+                                    "69225be9a667393ae744152c",
+                                    "69244e4c69097884b6d7a316"
+                                ],
+                                "videos": [
+                                    "6924797a57a863cf30a23077"
+                                ],
+                                "basePrice": 15000,
+                                "totalRooms": 10,
+                                "maxGuests": 5,
+                                "tags": [
+                                    "Seaside view",
+                                    "Quiet floor",
+                                    "Free cancellation",
+                                    "Near elevator"
+                                ],
+                                "isFeatured": true,
+                                "status": true,
+                                "hotelId": "692439c05a5fcd91... (optional)"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Room type created",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room type created successfully",
+                                    "data": {
+                                        "name": "Luxury Deluxe",
+                                        "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items use the following for hotelId ```6924639c05a5fcd9196facd8```",
+                                        "amenities": [
+                                            "AC",
+                                            "Chandelier",
+                                            "Shower",
+                                            "Smart TV",
+                                            "Golden Towel"
+                                        ],
+                                        "bedType": "Luxury Mon'claire Bed",
+                                        "roomSize": "250 sqm",
+                                        "images": [
+                                            {
+                                                "_id": "69225be9a667393ae744152c",
+                                                "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1763859432/charleson-hotel/profiles/6922442213af21ef31a3fff7/profile-NJ0Q1Z308M.jpg",
+                                                "publicId": "charleson-hotel/profiles/6922442213af21ef31a3fff7/profile-NJ0Q1Z308M",
+                                                "assetId": "d95d6d6ab47c4ec077666b1edff47591",
+                                                "type": "profile",
+                                                "resourceType": "image",
+                                                "ownerId": "6922442213af21ef31a3fff7",
+                                                "ownerModel": "User",
+                                                "uploadedAt": "2025-11-23T00:57:13.123Z",
+                                                "createdAt": "2025-11-23T00:57:13.129Z",
+                                                "updatedAt": "2025-11-23T00:57:13.129Z",
+                                                "__v": 0
+                                            },
+                                            {
+                                                "_id": "69244e4c69097884b6d7a316",
+                                                "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1763987017/charleson-hotel/room-types/images/69191ff327cb747014794c2b/room-image-S2DLSZRTZF.jpg",
+                                                "publicId": "charleson-hotel/room-types/images/69191ff327cb747014794c2b/room-image-S2DLSZRTZF",
+                                                "assetId": "7c23945fe5d9b9bafae317018d307f71",
+                                                "type": "room-image",
+                                                "resourceType": "image",
+                                                "ownerId": "69191ff327cb747014794c2b",
+                                                "ownerModel": "Admin",
+                                                "uploadedAt": "2025-11-24T12:23:40.632Z",
+                                                "createdAt": "2025-11-24T12:23:40.635Z",
+                                                "updatedAt": "2025-11-24T12:23:40.635Z",
+                                                "__v": 0
+                                            }
+                                        ],
+                                        "videos": [],
+                                        "basePrice": 15000,
+                                        "unitCount": 0,
+                                        "totalRooms": 10,
+                                        "slug": "luxury-deluxe",
+                                        "maxGuests": 5,
+                                        "isFeatured": false,
+                                        "addedBy": {
+                                            "_id": "69191ff327cb747014794c2b",
+                                            "fullName": "Meelii Gmailot",
+                                            "role": "admin",
+                                            "email": "meelii@gmailot.com"
+                                        },
+                                        "tags": [
+                                            "Seaside view",
+                                            "Quiet floor",
+                                            "Free cancellation",
+                                            "Near elevator"
+                                        ],
+                                        "hotelId": "6924639c05a5fcd9196facd8",
+                                        "rating": {
+                                            "average": 0,
+                                            "totalReviews": 0
+                                        },
+                                        "likes": 0,
+                                        "status": "active",
+                                        "_id": "692473e0f899deea2d0ebe88",
+                                        "createdAt": "2025-11-24T15:04:00.531Z",
+                                        "updatedAt": "2025-11-24T15:04:00.531Z",
+                                        "__v": 0
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Unauthorized"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unauthorized - missing or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "One or more upload IDs do not exist",
+                                    "validUploads": [
+                                        {
+                                            "_id": "69245727...",
+                                            "url": "https://res.cloudinary.com/.../image/upload/.../room-image-....jpg",
+                                            "publicId": "charleson-hotel/room-types/.../room-...",
+                                            "assetId": "79c6aae7f69dc...",
+                                            "type": "room-image",
+                                            "resourceType": "image",
+                                            "ownerId": "69191ff327...",
+                                            "ownerModel": "Admin",
+                                            "uploadedAt": "2025-11-24T13:01:27.495Z",
+                                            "createdAt": "2025-11-24T13:01:27.503Z",
+                                            "updatedAt": "2025-11-24T13:01:27.503Z",
+                                            "__v": 0
+                                        }
+                                    ],
+                                    "invalidUploads": [
+                                        "6922442213..."
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -22,7 +22,7 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             ref: "Admin",
         },
         tags: { type: [String], default: [] },
-        hotelId: { type: String, required: true },
+        hotelId: { type: Schema.Types.ObjectId, ref: "Hotel" },
         rating: {
             average: { type: Number, default: 0 },
             totalReviews: { type: Number, default: 0 },

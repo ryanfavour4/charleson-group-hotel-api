@@ -121,6 +121,7 @@ export const getRoomTypes: RequestHandler = async (req, res, next) => {
             .populate("images")
             .populate("videos")
             .populate("addedBy", "fullName email role")
+            .populate("hotelId")
             .skip(skip)
             .limit(Number(limit))
             .lean();
@@ -139,5 +140,109 @@ export const getRoomTypes: RequestHandler = async (req, res, next) => {
         });
     } catch (err) {
         next(err);
+    }
+};
+
+export const updateRoomType: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Find the room type first
+        const roomType = await RoomTypes.findById(id);
+        if (!roomType) {
+            return res.status(404).json({ message: "Room type not found" });
+        }
+
+        const {
+            name,
+            description,
+            amenities,
+            bedType,
+            roomSize,
+            images,
+            videos,
+            basePrice,
+            totalRooms,
+            maxGuests,
+            tags,
+            isFeatured,
+            status,
+        } = req.body;
+
+        // --- Validate upload IDs ONLY if provided ---
+        const allIds = [...(images || []), ...(videos || [])];
+
+        if (allIds.length > 0) {
+            // validate objectId format
+            const invalidIds = allIds.filter(
+                (id) => !mongoose.isValidObjectId(id)
+            );
+            if (invalidIds.length > 0) {
+                return res.status(400).json({
+                    message: "Invalid image/video upload IDs",
+                    invalidIds,
+                });
+            }
+
+            // validate existence
+            const existingUploads = await Upload.find({ _id: { $in: allIds } });
+            const existingIds = existingUploads.map((u) => u.id.toString());
+            const invalidUploads = allIds.filter(
+                (id) => !existingIds.includes(id)
+            );
+
+            if (invalidUploads.length > 0) {
+                return res.status(400).json({
+                    message: "One or more upload IDs do not exist",
+                    invalidUploads,
+                });
+            }
+        }
+
+        // --- Apply changes selectively ---
+        if (name) {
+            roomType.name = name;
+            roomType.slug = name.toLowerCase().replace(/\s+/g, "-");
+        }
+
+        if (description !== undefined) roomType.description = description;
+        if (bedType) roomType.bedType = bedType;
+        if (roomSize) roomType.roomSize = roomSize;
+        if (basePrice !== undefined) roomType.basePrice = basePrice;
+        if (totalRooms !== undefined) roomType.totalRooms = totalRooms;
+        if (maxGuests !== undefined) roomType.maxGuests = maxGuests;
+
+        if (amenities) roomType.amenities = amenities;
+        if (tags) roomType.tags = tags;
+
+        if (typeof isFeatured === "boolean") roomType.isFeatured = isFeatured;
+        if (status) roomType.status = status;
+
+        // Only replace images/videos if provided
+        if (images) roomType.images = images;
+        if (videos) roomType.videos = videos;
+
+        // Ensure hotelId exists
+        if (!roomType.hotelId) {
+            const hotel = await getOrCreateDefaultHotel();
+            roomType.hotelId = hotel?._id as string;
+        }
+
+        await roomType.save();
+
+        const populated = await roomType.populate([
+            { path: "images" },
+            { path: "videos" },
+            { path: "addedBy", select: "fullName role email" },
+            { path: "hotelId" },
+        ]);
+
+        return res.status(200).json({
+            message: "Room type updated successfully",
+            data: populated,
+        });
+    } catch (error) {
+        console.log("UPDATE ROOM TYPE ERROR:", error);
+        next(error);
     }
 };
