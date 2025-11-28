@@ -1,7 +1,7 @@
 import RoomTypes from "#src/models/room-type";
 import Upload from "#src/models/upload";
 import { RequestHandler } from "express";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
 
 export const createRoomType: RequestHandler = async (req, res, next) => {
@@ -143,10 +143,48 @@ export const getRoomTypes: RequestHandler = async (req, res, next) => {
     }
 };
 
-export const updateRoomType: RequestHandler = async (req, res, next) => {
-    try {
-        const { id } = req.params;
+export const getRoomTypeById: RequestHandler = async (req, res, next) => {
+    const id = req.params.id as string;
 
+    try {
+        const roomType = await RoomTypes.findById(id)
+            .populate("images")
+            .populate("videos")
+            .populate("addedBy", "fullName email role")
+            .populate("hotelId")
+            .lean();
+
+        // --- Mongoose/API Improvement 2: Handle 404 Not Found ---
+        if (!roomType) {
+            return res.status(404).json({
+                message: `Room Type with ID ${id} not found.`,
+            });
+        }
+
+        // 3. Use 200 OK status code for successful GET requests
+        res.status(200).json({
+            // Consider a more informative message
+            message: "Room type fetched successfully",
+            data: roomType,
+        });
+    } catch (error) {
+        // Error handling remains correct
+        next(error);
+    }
+};
+
+export const updateRoomType: RequestHandler = async (req, res, next) => {
+    const id = req.params.id as string;
+
+    // --- Mongoose/API Improvement 1: Validate ID Format ---
+    // If the ID isn't even a valid MongoDB ObjectId format, it's a Bad Request (400)
+    if (!Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+            message: "Invalid user ID format.",
+        });
+    }
+
+    try {
         // Find the room type first
         const roomType = await RoomTypes.findById(id);
         if (!roomType) {
@@ -163,6 +201,7 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             videos,
             basePrice,
             totalRooms,
+            discountPercent,
             maxGuests,
             tags,
             isFeatured,
@@ -208,6 +247,7 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         if (description !== undefined) roomType.description = description;
         if (bedType) roomType.bedType = bedType;
         if (roomSize) roomType.roomSize = roomSize;
+        if (discountPercent) roomType.discountPercent = discountPercent;
         if (basePrice !== undefined) roomType.basePrice = basePrice;
         if (totalRooms !== undefined) roomType.totalRooms = totalRooms;
         if (maxGuests !== undefined) roomType.maxGuests = maxGuests;

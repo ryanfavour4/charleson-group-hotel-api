@@ -6,6 +6,7 @@ import {
 } from "#src/middleware/auth";
 import {
     createRoomType,
+    getRoomTypeById,
     getRoomTypes,
     updateRoomType,
 } from "#src/controller/room-type";
@@ -21,8 +22,10 @@ router.post(
 
 router.get("/all", getRoomTypes);
 
+router.get("/:id", getRoomTypeById);
+
 router.put(
-    "/update",
+    "/update/:id",
     requireAdminAuthValidation,
     requireRole("admin", "staff"),
     updateRoomType

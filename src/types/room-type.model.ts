@@ -8,6 +8,7 @@ export interface IRoomTypes extends Document {
     roomSize: string; // 85sqm
     images: string[];
     videos?: string[];
+    discountPercent: number; // 1 -100  e.g. 10 means 10%
     basePrice: number; // 55643
     unitCount: number; // number of rooms tied with the room type e.g 5 but changes when each room is booked
     totalRooms: number; // number of rooms tied with the room type e.g 5 never changes even when room is booked only when rooms are added or deleted
