@@ -23,6 +23,7 @@ const userSchema = new Schema<IUserDocument>(
         },
         country: { type: String },
         emailVerified: { type: Boolean, default: false },
+        isActive: { type: Boolean, default: true },
         kycStatus: {
             status: {
                 type: String,

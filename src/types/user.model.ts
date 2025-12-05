@@ -25,6 +25,7 @@ export interface IUser extends Document {
     finalAvatar?: string;
     avatar?: string;
     avatarUploadId?: string;
+    isActive: boolean;
     country?: string;
     emailVerified: boolean;
     kycStatus: KycStatus;
