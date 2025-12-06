@@ -48,11 +48,7 @@ const userSchema = new Schema<IUserDocument>(
         },
         phone: { type: String },
         googleId: { type: String },
-        referredBy: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            default: null, // null if no one referred this user
-        },
+        referredBy: { type: String },
         referralCount: {
             type: Number,
             default: 0,

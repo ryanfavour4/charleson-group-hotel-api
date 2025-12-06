@@ -125,6 +125,10 @@ export async function requireAuthValidation(
 
         const user = await User.findById(decoded.id)
             .populate("avatarUploadId")
+            .populate([
+                { path: "kycStatus.documentPhoto" },
+                { path: "kycStatus.selfiePhoto" },
+            ])
             .select("-password");
         if (!user) return res.status(404).json({ message: "User not found" });
 

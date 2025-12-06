@@ -925,36 +925,141 @@
                                     "example": {
                                         "message": "User retrieved successfully",
                                         "user": {
-                                            "_id": "691e4d59e8c....",
-                                            "email": "ryanfave022@gmail.com",
-                                            "userId": "22GLBBYSSH",
-                                            "fullName": "Ryan Favour (ryanfavour4)",
-                                            "avatar": "https://lh3.googleusercontent.com/a/ACg8ocLs3oifFJFOSxF-...",
-                                            "country": "Nigeria",
-                                            "emailVerified": true,
-                                            "phone": "+",
-                                            "googleId": "107227...",
-                                            "referredBy": "",
+                                            "kycStatus": {
+                                                "status": "pending",
+                                                "nationality": "Niagra",
+                                                "documentType": "drivers-license",
+                                                "documentNumber": "11223345567",
+                                                "documentPhoto": {
+                                                    "_id": "693392ee829344dd91d9ef92",
+                                                    "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1764987629/charleson-hotel/kyc-document/6922109413af21ef31a3fff1/kyc-document-image-Y5V4F3ADMR.pdf",
+                                                    "publicId": "charleson-hotel/kyc-document/6922109413af21ef31a3fff1/kyc-document-image-Y5V4F3ADMR",
+                                                    "assetId": "682c68fd673d04ee23c247df2829e258",
+                                                    "type": "kyc-document-image",
+                                                    "resourceType": "image",
+                                                    "ownerId": "6922109413af21ef31a3fff1",
+                                                    "ownerModel": "User",
+                                                    "uploadedAt": "2025-12-06T02:20:30.112Z",
+                                                    "createdAt": "2025-12-06T02:20:30.116Z",
+                                                    "updatedAt": "2025-12-06T02:20:30.116Z",
+                                                    "__v": 0,
+                                                    "id": "693392ee829344dd91d9ef92"
+                                                },
+                                                "selfiePhoto": {
+                                                    "_id": "6933931b829344dd91d9ef97",
+                                                    "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1764987673/charleson-hotel/kyc-selfie/6922109413af21ef31a3fff1/kyc-selfie-image-AUZUVMC8EJ.jpg",
+                                                    "publicId": "charleson-hotel/kyc-selfie/6922109413af21ef31a3fff1/kyc-selfie-image-AUZUVMC8EJ",
+                                                    "assetId": "cf0a655b81b77d5cfb36f5d3d0871aea",
+                                                    "type": "kyc-selfie-image",
+                                                    "resourceType": "image",
+                                                    "ownerId": "6922109413af21ef31a3fff1",
+                                                    "ownerModel": "User",
+                                                    "uploadedAt": "2025-12-06T02:21:15.080Z",
+                                                    "createdAt": "2025-12-06T02:21:15.081Z",
+                                                    "updatedAt": "2025-12-06T02:21:15.081Z",
+                                                    "__v": 0,
+                                                    "id": "6933931b829344dd91d9ef97"
+                                                },
+                                                "updatedAt": "2025-12-06T02:22:48.756Z"
+                                            },
                                             "wallet": {
                                                 "bonus": 0
                                             },
+                                            "avatarUploadId": null,
+                                            "_id": "6922109413af21ef31a3fff1",
+                                            "email": "calbertod@prince.id",
+                                            "userId": "KKAMG13S46",
+                                            "fullName": "Calbertod Prince",
+                                            "country": "Nigeria",
+                                            "emailVerified": true,
+                                            "googleId": "",
                                             "role": "user",
-                                            "kycStatus": {
-                                                "status": "pending",
-                                                "fullName": "string",
-                                                "nationality": "string",
-                                                "documentType": "string",
-                                                "documentNumber": "string",
-                                                "documentPhoto": "string",
-                                                "selfiePhoto": "string",
-                                                "updatedAt": "Date"
-                                            },
-                                            "createdAt": "2025-11-21T17:43:28.452Z",
-                                            "updatedAt": "2025-11-22T20:51:11.807Z",
+                                            "createdAt": "2025-11-22T19:35:48.781Z",
+                                            "updatedAt": "2025-12-06T02:22:48.762Z",
                                             "__v": 0,
-                                            "lastLogin": "2025-11-22T20:51:11.714Z",
-                                            "lastLoginIp": "c441ba8caacd5fbd0c1dda4b79b53a8c:16d9a38301ba932a9b92070fc18aba40:36c3839c721bf238c3869c0224ba3ee4"
+                                            "isActive": true,
+                                            "lastLogin": "2025-12-06T02:03:52.245Z",
+                                            "lastLoginIp": "527b2a2c1f216e884780916b2e13e7dd:0666ff17bf1563795f1d95c9da68455e:8be773826ac42fed3b6c3d9e940f558b",
+                                            "referralCount": 0,
+                                            "id": "6922109413af21ef31a3fff1"
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized or invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthorized"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/referrals": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Get user referrals",
+                "description": "Returns the list of user's referrals information. Requires a valid access token in the Authorization header.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "example": {
+                                        "message": "Referrals fetched successfully",
+                                        "referrals": [
+                                            {
+                                                "kycStatus": {
+                                                    "documentPhoto": null,
+                                                    "selfiePhoto": null,
+                                                    "status": "empty",
+                                                    "updatedAt": "2025-12-06T09:20:33.518Z"
+                                                },
+                                                "wallet": {
+                                                    "bonus": 0
+                                                },
+                                                "avatarUploadId": null,
+                                                "isActive": true,
+                                                "referralCount": 0,
+                                                "_id": "6900ae15e4bcedbcfe7280ff",
+                                                "email": "edwardvillarin24@gmail.com",
+                                                "userId": "C71L6C4L97",
+                                                "fullName": "Edward Villarin",
+                                                "avatar": "https://lh3.googleusercontent.com/a/ACg8ocIjgbBaSrqbhCW2awD0J-h_V5yVqaUySknqVjlDlwr1obDeTRg=s96-c",
+                                                "country": "",
+                                                "emailVerified": true,
+                                                "phone": "",
+                                                "googleId": "111438667855072557247",
+                                                "referredBy": "KKAMG13S46",
+                                                "role": "user",
+                                                "createdAt": "2025-10-28T11:50:45.791Z",
+                                                "updatedAt": "2025-10-28T11:50:45.791Z",
+                                                "__v": 0,
+                                                "id": "6900ae15e4bcedbcfe7280ff"
+                                            }
+                                        ],
+                                        "total": 1
                                     }
                                 }
                             }

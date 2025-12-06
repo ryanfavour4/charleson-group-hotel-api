@@ -358,6 +358,7 @@ export const changePassword: RequestHandler = async (req, res) => {
 
 export const getUserMe: RequestHandler = async (req: Request, res) => {
     return res.status(200).json({
+        message: "User retrieved successfully",
         user: req.user,
     });
 };
@@ -458,6 +459,23 @@ export const submitKyc: RequestHandler<
         });
     } catch (error) {
         console.log("KYC SUBMISSION ERROR:", error);
+        next(error);
+    }
+};
+
+export const getMyReferrals: RequestHandler = async (req, res, next) => {
+    try {
+        const userId = (req.user as any)?.userId; // custom UID
+        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+        const referrals = await User.find({ referredBy: userId });
+
+        res.status(200).json({
+            message: "Referrals fetched successfully",
+            referrals,
+            total: referrals.length,
+        });
+    } catch (error) {
         next(error);
     }
 };

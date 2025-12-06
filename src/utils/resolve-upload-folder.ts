@@ -9,8 +9,10 @@ export function resolveUploadFolder(type: string, ownerId?: string) {
             return `${base}/room-types/videos/${ownerId ?? "misc"}`;
         case "room":
             return `${base}/rooms/${ownerId ?? "misc"}`;
-        case "kyc-document":
-            return `${base}/kyc/${ownerId ?? "misc"}`;
+        case "kyc-document-image":
+            return `${base}/kyc-document/${ownerId ?? "misc"}`;
+        case "kyc-selfie-image":
+            return `${base}/kyc-selfie/${ownerId ?? "misc"}`;
         case "hotel-logo":
             return `${base}/hotels/${ownerId ?? "misc"}`;
         default:

@@ -3,6 +3,7 @@ import { Router, Request, Response } from "express";
 import googleAuthRouter from "./google";
 import {
     forgotPassword,
+    getMyReferrals,
     getUserMe,
     login,
     resendVerification,
@@ -49,6 +50,7 @@ router.get("/", (_: Request, res: Response) => {
 });
 router.post("/kyc", requireAuthValidation, submitKyc);
 router.get("/me", requireAuthValidation, getUserMe);
+router.get("/referrals", requireAuthValidation, getMyReferrals);
 router.post("/signup", validateSignup, signup);
 router.get("/verify-email", verifyEmail);
 router.post("/resend-verification", resendVerification);
