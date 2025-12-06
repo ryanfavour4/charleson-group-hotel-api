@@ -6,15 +6,13 @@ export interface Wallet {
 
 export interface KycStatus {
     status?: "pending" | "verified" | "rejected";
-    fullname?: string;
+    fullName?: string;
     nationality?: string;
     documentType?: string;
     documentNumber?: string;
-    documentUrl?: string;
-    selfieUrl?: string;
-    documentSelfieUrl?: string;
-    submittedAt?: Date;
-    verifiedAt?: Date;
+    documentPhoto?: string;
+    selfiePhoto?: string;
+    updatedAt?: Date;
 }
 
 export interface IUser extends Document {
@@ -32,6 +30,7 @@ export interface IUser extends Document {
     phone: string;
     googleId?: string;
     referredBy?: string;
+    referralCount: number;
     wallet: Wallet;
     verifyToken?: string;
     verifyTokenExpiry?: Date;

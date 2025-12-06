@@ -34,15 +34,29 @@ const userSchema = new Schema<IUserDocument>(
             nationality: { type: String },
             documentType: { type: String },
             documentNumber: { type: String },
-            documentUrl: { type: String },
-            documentSelfieUrl: { type: String },
-            selfieUrl: { type: String },
-            submittedAt: { type: Date },
-            verifiedAt: { type: Date },
+            documentPhoto: {
+                type: Schema.Types.ObjectId,
+                ref: "Upload",
+                default: null,
+            },
+            selfiePhoto: {
+                type: Schema.Types.ObjectId,
+                ref: "Upload",
+                default: null,
+            },
+            updatedAt: { type: Date, default: Date.now },
         },
         phone: { type: String },
         googleId: { type: String },
-        referredBy: { type: String },
+        referredBy: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            default: null, // null if no one referred this user
+        },
+        referralCount: {
+            type: Number,
+            default: 0,
+        },
         wallet: {
             bonus: { type: Number, default: 0 },
         },

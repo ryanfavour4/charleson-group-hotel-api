@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import User from "#src/models/user";
+import User, { IUserDocument } from "#src/models/user";
 import { IUser } from "#src/types/user.model";
 import { getEnv } from "#src/utils/env";
 import { generateToken } from "#src/utils/jwt";
@@ -12,6 +12,8 @@ import {
 } from "#src/utils/mails";
 import { encryptObject } from "#src/utils/crypt";
 import { isDevEnv } from "#src/utils/isDev";
+import mongoose from "mongoose";
+import Upload from "#src/models/upload";
 
 interface ISignupPayload {
     fullName: string;
@@ -21,18 +23,51 @@ interface ISignupPayload {
     referredBy?: string;
 }
 
+interface ISubmitKycPayload {
+    fullName?: string;
+    nationality?: string;
+    documentNumber?: string;
+    documentType: string;
+    documentPhoto?: string;
+    selfiePhoto?: string;
+}
+
 export const signup: RequestHandler<
     unknown,
     unknown,
     ISignupPayload,
     unknown
 > = async (req, res, next) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
     try {
         const { fullName, email, password, country, referredBy } = req?.body;
 
-        const existingUser = await User.findOne({ email });
-        if (existingUser)
+        const existingUser = await User.findOne({ email }).session(session);
+        if (existingUser) {
+            await session.abortTransaction();
+            session.endSession();
             return res.status(409).json({ message: "Email already in use" });
+        }
+
+        // Validate referrer by custom userId (but do NOT mutate yet)
+        let referrerUser: IUserDocument | null = null;
+        if (referredBy) {
+            referrerUser = await User.findOne({ userId: referredBy }).session(
+                session
+            );
+            if (!referrerUser) {
+                await session.abortTransaction();
+                session.endSession();
+                return res
+                    .status(400)
+                    .json({ message: "Invalid referral code" });
+            }
+
+            // prevent self-referral: frontend might pass same uid (unlikely but safe)
+            // (we generate new userId below, so this is mostly defensive)
+        }
 
         const verifyToken = crypto.randomBytes(32).toString("hex");
         const verifyTokenExpiry = new Date(Date.now() + 1000 * 60 * 60); // 1hr
@@ -43,13 +78,30 @@ export const signup: RequestHandler<
             password,
             fullName,
             userId: genId(),
-            referredBy,
+            referredBy: referrerUser?.userId, // store the custom UID
             country,
             verifyToken,
             verifyTokenExpiry,
         };
-        const user = await User.create(newUser);
+
+        const userDoc = await User.create([newUser], { session });
+        const user = userDoc[0];
+
         console.log("User Created");
+
+        // If there is a referrer, increment referralCount in same transaction
+        if (referrerUser) {
+            await User.updateOne(
+                { userId: referrerUser.userId },
+                { $inc: { referralCount: 1 } },
+                { session }
+            );
+        }
+
+        // commit transaction
+        await session.commitTransaction();
+        session.endSession();
+
         // Send Verification Email
         const verifyLink = `${getEnv(
             "CLIENT_BASEURL"
@@ -79,6 +131,8 @@ export const signup: RequestHandler<
             },
         });
     } catch (error) {
+        await session.abortTransaction().catch(() => {});
+        session.endSession();
         next(error);
     }
 };
@@ -306,4 +360,104 @@ export const getUserMe: RequestHandler = async (req: Request, res) => {
     return res.status(200).json({
         user: req.user,
     });
+};
+
+export const submitKyc: RequestHandler<
+    unknown,
+    unknown,
+    ISubmitKycPayload,
+    unknown
+> = async (req, res, next) => {
+    try {
+        const userId = (req.user as any)?._id; // from auth middleware
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+
+        const {
+            fullName,
+            nationality,
+            documentType,
+            documentNumber,
+            documentPhoto,
+            selfiePhoto,
+        } = req.body;
+
+        // --- VALIDATION ---
+        if (
+            !fullName ||
+            !nationality ||
+            !documentType ||
+            !documentNumber ||
+            !documentPhoto ||
+            !selfiePhoto
+        ) {
+            return res.status(400).json({
+                message: "Missing required fields",
+            });
+        }
+
+        // --- VALIDATE UPLOAD IDS ---
+        const uploadIds = [documentPhoto, selfiePhoto];
+        const invalidIds = uploadIds.filter(
+            (id) => !mongoose.isValidObjectId(id)
+        );
+
+        if (invalidIds.length > 0) {
+            return res.status(400).json({
+                message: "Invalid upload IDs",
+                invalidIds,
+            });
+        }
+
+        // Check existence in Upload collection
+        const existingUploads = await Upload.find({ _id: { $in: uploadIds } });
+        const existingIds = existingUploads.map((u: any) => u._id.toString());
+        const invalidUploads = uploadIds.filter(
+            (id) => !existingIds.includes(id)
+        );
+
+        if (invalidUploads.length > 0) {
+            return res.status(400).json({
+                message: "One or more upload IDs do not exist",
+                validUploads: existingUploads,
+                invalidUploads,
+            });
+        }
+
+        // --- FETCH USER ---
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // --- UPDATE OR REPLACE KYC ---
+        user.kycStatus = {
+            ...user.kycStatus, // preserve previous data if needed
+            status: "pending", // reset to pending on resubmit
+            fullName,
+            nationality,
+            documentType,
+            documentNumber,
+            documentPhoto,
+            selfiePhoto,
+            updatedAt: new Date(),
+        };
+
+        await user.save();
+
+        // Populate uploads for frontend convenience
+        await user.populate([
+            { path: "kycStatus.documentPhoto" },
+            { path: "kycStatus.selfiePhoto" },
+        ]);
+
+        return res.status(200).json({
+            message: "KYC submitted successfully",
+            user,
+        });
+    } catch (error) {
+        console.log("KYC SUBMISSION ERROR:", error);
+        next(error);
+    }
 };

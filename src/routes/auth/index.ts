@@ -8,6 +8,7 @@ import {
     resendVerification,
     resetPassword,
     signup,
+    submitKyc,
     verifyEmail,
     verifyResetCode,
 } from "#src/controller/auth";
@@ -46,6 +47,7 @@ const demoUsers = [
 router.get("/", (_: Request, res: Response) => {
     res.status(200).json(encryptObject(demoUsers));
 });
+router.post("/kyc", requireAuthValidation, submitKyc);
 router.get("/me", requireAuthValidation, getUserMe);
 router.post("/signup", validateSignup, signup);
 router.get("/verify-email", verifyEmail);
