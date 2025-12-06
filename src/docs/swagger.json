@@ -1114,11 +1114,6 @@
                                         "type": "string",
                                         "example": "profile",
                                         "description": "Defines where the file is stored and what validation rules apply.\nAllowed values:\n  - profile\n  - room-image\n  - room-video\n  - kyc-document\n  - hotel-logo\n"
-                                    },
-                                    "ownerId": {
-                                        "type": "string",
-                                        "example": "admin_12345",
-                                        "description": "Optional. Used for grouping under a user/admin."
                                     }
                                 },
                                 "required": [

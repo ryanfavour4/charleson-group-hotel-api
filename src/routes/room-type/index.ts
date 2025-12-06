@@ -1,9 +1,5 @@
 import { Router } from "express";
-import {
-    requireAdminAuthValidation,
-    requireAnyAuthRoleValidation,
-    requireRole,
-} from "#src/middleware/auth";
+import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
     createRoomType,
     getRoomTypeById,

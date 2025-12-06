@@ -19,7 +19,8 @@ import { Request, Response } from "express";
 export const uploadFiles = async (req: Request, res: Response) => {
     try {
         const files = (req.files as Express.Multer.File[]) || [];
-        const { type, ownerId } = req.body;
+        const ownerId = (req.user as any)?._id || (req.admin as any)?._id;
+        const { type } = req.body;
 
         if (!type)
             return res.status(400).json({ message: "Upload type is required" });
