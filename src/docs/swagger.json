@@ -774,8 +774,8 @@
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Create a room type (deluxe, luxury, standard etc)",
-                "description": "This helps you create a room type, requires the role of an admin",
+                "summary": "Submit kyc information for verification",
+                "description": "Allows an authenticated user to submit their KYC details, including personal information, document upload IDs, and a selfie upload ID.",
                 "security": [
                     {
                         "bearerAuth": []
