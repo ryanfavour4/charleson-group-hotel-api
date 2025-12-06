@@ -17,7 +17,7 @@ const userSchema = new Schema<IUserDocument>(
         fullName: { type: String, required: true },
         avatar: { type: String },
         avatarUploadId: {
-            type: Schema.Types.ObjectId, // points to another Admin document
+            type: Schema.Types.ObjectId, // points to another Upload document
             ref: "Upload",
             default: null,
         },

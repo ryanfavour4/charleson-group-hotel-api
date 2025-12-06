@@ -363,6 +363,74 @@ export const getUserMe: RequestHandler = async (req: Request, res) => {
     });
 };
 
+export const editProfile: RequestHandler = async (req, res, next) => {
+    try {
+        const userId = (req.user as any)?._id;
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+        console.log(userId, "USER ID");
+
+        // Whitelisted editable fields
+        const allowedUpdates: Record<string, boolean> = {
+            fullName: true,
+            country: true,
+            phone: true,
+            avatarUploadId: true,
+            avatar: true,
+        };
+
+        const updates: any = {};
+
+        // Only copy fields that exist AND are allowed
+        Object.keys(req.body).forEach((key) => {
+            if (allowedUpdates[key]) {
+                updates[key] = req.body[key];
+            }
+        });
+
+        // If no valid updates provided
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                message: "No valid fields provided for update",
+            });
+        }
+
+        // If avatarUploadId is passed, validate it
+        if (updates.avatarUploadId) {
+            if (!mongoose.isValidObjectId(updates.avatarUploadId)) {
+                return res.status(400).json({
+                    message: "Invalid avatar upload ID",
+                });
+            }
+
+            const exists = await Upload.findById(updates.avatarUploadId);
+            if (!exists) {
+                return res.status(400).json({
+                    message: "Uploaded avatar not found",
+                });
+            }
+        }
+
+        // Update and populate
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            { $set: updates },
+            { new: true }
+        )
+            .populate([{ path: "avatarUploadId" }])
+            .lean();
+
+        res.status(200).json({
+            message: "Profile updated successfully",
+            user: updatedUser,
+        });
+    } catch (error) {
+        console.log("EDIT PROFILE ERROR:", error);
+        next(error);
+    }
+};
+
 export const submitKyc: RequestHandler<
     unknown,
     unknown,

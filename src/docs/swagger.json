@@ -903,6 +903,141 @@
                 }
             }
         },
+        "/auth/edit-profile": {
+            "put": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Edit user profile information",
+                "description": "Allows an authenticated user to edit their user profile details.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "fullName": "paula janke m.",
+                                "nationality": "Country Reside",
+                                "documentNumber": "00223355",
+                                "documentType": "drivers-license",
+                                "documentPhoto": "691e4d59e8c....",
+                                "selfiePhoto": "6924572cec30f3351...."
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Kyc submitted",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Profile updated successfully",
+                                    "user": {
+                                        "_id": "691e4d59e8c....",
+                                        "email": "ryanfave@gmail.com",
+                                        "userId": "22GLBBYSSH",
+                                        "fullName": "Ryan Favour (ryanfavour4)",
+                                        "avatar": "https://lh3.googleusercontent.com/a/ACg8ocLs3oifFJFOSxF-...",
+                                        "avatarUploadId": "648ocLs3oifFJFOSxF...",
+                                        "country": "Nigeria",
+                                        "emailVerified": true,
+                                        "phone": "+",
+                                        "googleId": "107227...",
+                                        "referredBy": "22GLBBYSSH",
+                                        "wallet": {
+                                            "bonus": 0
+                                        },
+                                        "role": "user",
+                                        "kycStatus": {
+                                            "status": "pending",
+                                            "fullName": "string",
+                                            "nationality": "string",
+                                            "documentType": "string",
+                                            "documentNumber": "string",
+                                            "documentPhoto": {
+                                                "_id": "69245727...",
+                                                "url": "https://res.cloudinary.com/.../image/upload/.../kyc-document-image-....jpg",
+                                                "publicId": "charleson-hotel/kyc-document-image/.../user-...",
+                                                "assetId": "79c6aae7f69dc...",
+                                                "type": "kyc-document-image",
+                                                "resourceType": "image",
+                                                "ownerId": "69191ff327...",
+                                                "ownerModel": "User",
+                                                "createdAt": "2025-11-24T13:01:27.503Z",
+                                                "updatedAt": "2025-11-24T13:01:27.503Z",
+                                                "__v": 0
+                                            },
+                                            "selfiePhoto": {
+                                                "_id": "69245727...",
+                                                "url": "https://res.cloudinary.com/.../image/upload/.../kyc-document-image-....jpg",
+                                                "publicId": "charleson-hotel/kyc-document-image/.../user-...",
+                                                "assetId": "79c6aae7f69dc...",
+                                                "type": "kyc-document-image",
+                                                "resourceType": "image",
+                                                "ownerId": "69191ff327...",
+                                                "ownerModel": "User",
+                                                "createdAt": "2025-11-24T13:01:27.503Z",
+                                                "updatedAt": "2025-11-24T13:01:27.503Z",
+                                                "__v": 0
+                                            },
+                                            "updatedAt": "Date"
+                                        },
+                                        "createdAt": "2025-11-21T17:43:28.452Z",
+                                        "updatedAt": "2025-11-22T20:51:11.807Z",
+                                        "__v": 0,
+                                        "lastLogin": "2025-11-22T20:51:11.714Z",
+                                        "lastLoginIp": "c441ba8caacd5fbd0c1dda4b79b53a8c:16d9a38301ba932a9b92070fc18aba40:36c3839c721bf238c3869c0224ba3ee4"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Unauthorized"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing required fields",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "One or more upload IDs do not exist",
+                                    "validUploads": [
+                                        {
+                                            "_id": "69245727...",
+                                            "url": "https://res.cloudinary.com/.../image/upload/.../kyc-document-image-....jpg",
+                                            "publicId": "charleson-hotel/kyc-document-image/.../user-...",
+                                            "assetId": "79c6aae7f69dc...",
+                                            "type": "kyc-document-image",
+                                            "resourceType": "image",
+                                            "ownerId": "69191ff327...",
+                                            "ownerModel": "User",
+                                            "createdAt": "2025-11-24T13:01:27.503Z",
+                                            "updatedAt": "2025-11-24T13:01:27.503Z",
+                                            "__v": 0
+                                        }
+                                    ],
+                                    "invalidUploads": [
+                                        "6922442213..."
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me": {
             "get": {
                 "tags": [

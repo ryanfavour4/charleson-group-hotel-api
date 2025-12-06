@@ -2,6 +2,7 @@ import { encryptObject } from "#src/utils/crypt";
 import { Router, Request, Response } from "express";
 import googleAuthRouter from "./google";
 import {
+    editProfile,
     forgotPassword,
     getMyReferrals,
     getUserMe,
@@ -49,6 +50,7 @@ router.get("/", (_: Request, res: Response) => {
     res.status(200).json(encryptObject(demoUsers));
 });
 router.post("/kyc", requireAuthValidation, submitKyc);
+router.put("/edit-profile", requireAuthValidation, editProfile);
 router.get("/me", requireAuthValidation, getUserMe);
 router.get("/referrals", requireAuthValidation, getMyReferrals);
 router.post("/signup", validateSignup, signup);
