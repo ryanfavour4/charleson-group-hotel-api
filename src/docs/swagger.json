@@ -1325,10 +1325,6 @@
                                     "type": {
                                         "type": "string",
                                         "example": "room-image"
-                                    },
-                                    "ownerId": {
-                                        "type": "string",
-                                        "example": "admin_23456"
                                     }
                                 },
                                 "required": [

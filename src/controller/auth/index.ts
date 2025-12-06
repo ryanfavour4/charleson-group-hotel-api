@@ -369,7 +369,6 @@ export const editProfile: RequestHandler = async (req, res, next) => {
         if (!userId) {
             return res.status(401).json({ message: "Unauthorized" });
         }
-        console.log(userId, "USER ID");
 
         // Whitelisted editable fields
         const allowedUpdates: Record<string, boolean> = {
