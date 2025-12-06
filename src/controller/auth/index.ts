@@ -409,6 +409,8 @@ export const editProfile: RequestHandler = async (req, res, next) => {
                     message: "Uploaded avatar not found",
                 });
             }
+
+            updates.avatar = exists.url;
         }
 
         // Update and populate

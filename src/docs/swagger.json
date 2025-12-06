@@ -921,11 +921,10 @@
                         "application/json": {
                             "example": {
                                 "fullName": "paula janke m.",
-                                "nationality": "Country Reside",
-                                "documentNumber": "00223355",
-                                "documentType": "drivers-license",
-                                "documentPhoto": "691e4d59e8c....",
-                                "selfiePhoto": "6924572cec30f3351...."
+                                "country": "Country Reside",
+                                "phone": "00223355",
+                                "avatarUploadId": "691e4d59e8c....",
+                                "avatar": "https://lh3.googleusercontent.com/a/... (optional)"
                             }
                         }
                     }
