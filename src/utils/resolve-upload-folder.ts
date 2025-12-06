@@ -9,8 +9,10 @@ export function resolveUploadFolder(type: string, ownerId?: string) {
             return `${base}/room-types/videos/${ownerId ?? "misc"}`;
         case "room":
             return `${base}/rooms/${ownerId ?? "misc"}`;
-        case "kyc-document-image":
+        case "kyc-document":
             return `${base}/kyc-document/${ownerId ?? "misc"}`;
+        case "kyc-document-image":
+            return `${base}/kyc-document-image/${ownerId ?? "misc"}`;
         case "kyc-selfie-image":
             return `${base}/kyc-selfie/${ownerId ?? "misc"}`;
         case "hotel-logo":
@@ -41,6 +43,8 @@ export const allowedMime: Record<string, string[]> = {
         "video/webm",
         "video/x-msvideo",
     ],
-    "kyc-document": ["image/jpeg", "image/jpg", "image/png", "application/pdf"],
+    "kyc-document": ["application/pdf"],
+    "kyc-document-image": ["image/jpeg", "image/jpg", "image/png"],
+    "kyc-selfie-image": ["image/jpeg", "image/jpg", "image/png"],
     "hotel-logo": ["image/png", "image/jpg", "image/svg+xml", "image/jpeg"],
 };
