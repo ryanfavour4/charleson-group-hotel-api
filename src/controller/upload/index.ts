@@ -1,11 +1,14 @@
+import jwt from "jsonwebtoken";
 import { uploadBufferToCloudinary } from "#src/configs/cloudinary";
 import Upload from "#src/models/upload";
+import { getEnv } from "#src/utils/env";
 import genId from "#src/utils/nanoid";
 import {
     allowedMime,
     resolveUploadFolder,
 } from "#src/utils/resolve-upload-folder";
-import { Request, Response } from "express";
+import { Request, RequestHandler, Response } from "express";
+import mongoose from "mongoose";
 
 /**
  * Accepts: multipart/form-data
@@ -104,5 +107,35 @@ export const uploadFiles = async (req: Request, res: Response) => {
         return res
             .status(500)
             .json({ message: "Upload failed", error: err.message || err });
+    }
+};
+
+export const getUploadedFilesById: RequestHandler = async (req, res, next) => {
+    const id = req.params.id as string;
+
+    try {
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                message: "Invalid upload ID",
+            });
+        }
+
+        const uploadData = await Upload.findById(id)
+            .populate({
+                path: "ownerId",
+                select: "fullName email role",
+            })
+            .lean();
+
+        if (!uploadData) {
+            return res.status(404).json({ message: "Upload not found" });
+        }
+
+        return res.status(200).json({
+            message: "Upload data fetched successfully",
+            data: uploadData,
+        });
+    } catch (error) {
+        next(error);
     }
 };

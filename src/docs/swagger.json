@@ -1295,6 +1295,83 @@
                 }
             }
         },
+        "/upload/files/{id}": {
+            "get": {
+                "tags": [
+                    "Upload"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "summary": "Get a single uploaded file by ID",
+                "description": "Fetch a specific upload file by their MongoDB ID. Returns the uploaded details.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The MongoDB ObjectId of the upload file",
+                        "schema": {
+                            "type": "string",
+                            "example": "68f825c0dbfb70de8dba0982"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully retrieved paginated uploaded file",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Upload file fetched successfully",
+                                    "data": {
+                                        "_id": "693392ee829344dd91d9ef92",
+                                        "url": "https://res.cloudinary.com/dafy8klmo/image/upload/v1764987629/charleson-hotel/kyc-document/6922109413af21ef31a3fff1/kyc-document-image-Y5V4F3ADMR.pdf",
+                                        "publicId": "charleson-hotel/kyc-document/6922109413af21ef31a3fff1/kyc-document-image-Y5V4F3ADMR",
+                                        "assetId": "682c68fd673d04ee23c247df2829e258",
+                                        "type": "kyc-document-image",
+                                        "resourceType": "image",
+                                        "ownerId": {
+                                            "_id": "6922109413af21ef31a3fff1",
+                                            "email": "calbertod@prince.id",
+                                            "fullName": "Calbertod Prince",
+                                            "role": "user"
+                                        },
+                                        "ownerModel": "User",
+                                        "uploadedAt": "2025-12-06T02:20:30.112Z",
+                                        "createdAt": "2025-12-06T02:20:30.116Z",
+                                        "updatedAt": "2025-12-06T02:20:30.116Z",
+                                        "__v": 0
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid upload ID format",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Invalid upload ID format."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Upload not found",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Upload with ID 68f825c0dbfb70de8dba0982 not found."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/upload/files/admin": {
             "post": {
                 "tags": [
@@ -1897,6 +1974,88 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/users/kyc/{userId}/review": {
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Approve or reject a KYC submission",
+                "description": "This endpoint allows an administrator to approve or reject a user's KYC submission.   If the KYC is rejected, a rejection reason must be provided.\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "userId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "User ID"
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ],
+                                        "description": "Choose whether to approve or reject the KYC."
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "description": "Required only when rejecting.   Explains why the KYC submission was declined.\n"
+                                    }
+                                },
+                                "required": [
+                                    "action"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "KYC status updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request payload"
+                    },
+                    "404": {
+                        "description": "KYC record not found"
+                    },
+                    "500": {
+                        "description": "Server error"
                     }
                 }
             }

@@ -84,3 +84,70 @@ export const getUserById: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+export const reviewKyc: RequestHandler = async (req, res, next) => {
+    try {
+        const adminId = (req.admin as any)?._id;
+        if (!adminId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+
+        const { userId } = req.params;
+        const { action, reason } = req.body;
+
+        // Validate action
+        if (!["approve", "reject"].includes(action)) {
+            return res.status(400).json({
+                message: "Invalid action. Must be 'approve' or 'reject'.",
+            });
+        }
+
+        // If rejecting, require a reason
+        if (action === "reject" && !reason) {
+            return res.status(400).json({
+                message: "Rejection reason is required.",
+            });
+        }
+
+        const user = await User.findById(userId).populate([
+            { path: "kycStatus.documentPhoto" },
+            { path: "kycStatus.selfiePhoto" },
+        ]);
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        if (!user.kycStatus || !user.kycStatus.documentPhoto) {
+            return res.status(400).json({
+                message: "User has not submitted KYC",
+            });
+        }
+
+        // Update KYC status based on action
+        if (action === "approve") {
+            user.kycStatus.status = "approved";
+            user.kycStatus.reviewedBy = adminId;
+            user.kycStatus.updatedAt = new Date();
+            user.kycStatus.rejectedReason = undefined; // clear old rejection reason if any
+        } else {
+            // reject
+            user.kycStatus.status = "rejected";
+            user.kycStatus.reviewedBy = adminId;
+            user.kycStatus.updatedAt = new Date();
+            user.kycStatus.rejectedReason = reason;
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            message: `KYC ${action}ed successfully`,
+            user,
+        });
+    } catch (error) {
+        console.log("KYC REVIEW ERROR:", error);
+        next(error);
+    }
+};

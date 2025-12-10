@@ -5,7 +5,7 @@ export interface Wallet {
 }
 
 export interface KycStatus {
-    status?: "pending" | "verified" | "rejected";
+    status?: "pending" | "approved" | "rejected";
     fullName?: string;
     nationality?: string;
     documentType?: string;
@@ -13,6 +13,8 @@ export interface KycStatus {
     documentPhoto?: string;
     selfiePhoto?: string;
     updatedAt?: Date;
+    reviewedBy?: string;
+    rejectedReason?: string;
 }
 
 export interface IUser extends Document {

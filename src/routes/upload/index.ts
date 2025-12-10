@@ -4,7 +4,7 @@ import {
     requireRole,
 } from "#src/middleware/auth";
 import multerMemory from "#src/middleware/multer";
-import { uploadFiles } from "#src/controller/upload";
+import { getUploadedFilesById, uploadFiles } from "#src/controller/upload";
 
 const router = Router();
 
@@ -14,6 +14,8 @@ router.post(
     multerMemory.array("files", 10), // accepts up to 10 files; tune as needed
     uploadFiles
 );
+
+router.get("/files/:id", requireAnyAuthRoleValidation, getUploadedFilesById);
 
 router.post(
     "/files/admin",

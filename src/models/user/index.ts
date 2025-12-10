@@ -27,7 +27,7 @@ const userSchema = new Schema<IUserDocument>(
         kycStatus: {
             status: {
                 type: String,
-                enum: ["empty", "pending", "verified", "rejected"],
+                enum: ["empty", "pending", "approved", "rejected"],
                 default: "empty",
             },
             fullname: { type: String },
