@@ -44,6 +44,7 @@ const userSchema = new Schema<IUserDocument>(
                 ref: "Upload",
                 default: null,
             },
+            rejectedReason: { type: String },
             updatedAt: { type: Date, default: Date.now },
         },
         phone: { type: String },

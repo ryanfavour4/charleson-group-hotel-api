@@ -151,3 +151,55 @@ export const reviewKyc: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+export const toggleUserStatus: RequestHandler = async (req, res, next) => {
+    try {
+        const adminId = (req.admin as any)?._id;
+        if (!adminId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+
+        const { userId } = req.params;
+        const { action } = req.body; // "disable" or "enable"
+
+        // Validate ObjectId
+        if (!Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ message: "Invalid user ID" });
+        }
+
+        // Validate action
+        if (!["disable", "enable"].includes(action)) {
+            return res.status(400).json({
+                message: "Invalid action. Must be 'disable' or 'enable'.",
+            });
+        }
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Prevent disabling admins (if you want)
+        if (user.role === "admin") {
+            return res
+                .status(403)
+                .json({ message: "You cannot disable an admin account." });
+        }
+
+        // Perform action
+        if (action === "disable") {
+            user.isActive = false;
+        } else {
+            user.isActive = true;
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            message: `User successfully ${action}d`,
+            user,
+        });
+    } catch (error) {
+        next(error);
+    }
+};

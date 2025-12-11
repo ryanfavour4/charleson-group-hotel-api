@@ -2060,6 +2060,71 @@
                 }
             }
         },
+        "/users/{userId}/status": {
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Enable or Disable a User Account",
+                "description": "Allows an admin to disable or re-enable a user account.   Disabled users cannot log in or perform authenticated actions.\n",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "userId",
+                        "required": true,
+                        "description": "ID of the user to update",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "action"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "disable",
+                                            "enable"
+                                        ],
+                                        "example": "disable"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "User status updated successfully"
+                    },
+                    "400": {
+                        "description": "Invalid parameters"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Cannot modify an admin account"
+                    },
+                    "404": {
+                        "description": "User not found"
+                    }
+                }
+            }
+        },
         "/room-types/create": {
             "post": {
                 "tags": [
