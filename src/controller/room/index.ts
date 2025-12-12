@@ -148,7 +148,9 @@ export const updateRoom: RequestHandler = async (req, res, next) => {
                     id,
                     { $set: updates },
                     { new: true, session }
-                );
+                )
+                    .populate("roomTypeId")
+                    .lean();
                 await session.commitTransaction();
                 session.endSession();
                 return res
@@ -166,7 +168,9 @@ export const updateRoom: RequestHandler = async (req, res, next) => {
             id,
             { $set: updates },
             { new: true }
-        );
+        )
+            .populate("roomTypeId")
+            .lean();
         return res
             .status(200)
             .json({ message: "Room updated", room: updatedSimple });

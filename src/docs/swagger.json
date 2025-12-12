@@ -3017,17 +3017,65 @@
                         "content": {
                             "application/json": {
                                 "example": {
-                                    "message": "Room updated successfully",
+                                    "message": "Room updated",
                                     "room": {
-                                        "_id": "692abcdef1234567890abcd",
+                                        "_id": "693c2f2d049f4684786c2948",
                                         "roomNumber": "002",
-                                        "roomCode": "R-002",
-                                        "roomTypeId": "6925491fa1c56c4c638eadbc",
-                                        "hotelId": "692abcdef1234567890abcf",
-                                        "floor": "2nd Floor",
+                                        "roomCode": "6LC5V9ZBAO",
+                                        "roomTypeId": {
+                                            "_id": "6925491fa1c56c4c638eadbc",
+                                            "name": "Luxury Deluxe",
+                                            "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
+                                            "amenities": [
+                                                "AC",
+                                                "Chandelier",
+                                                "Shower",
+                                                "Smart TV",
+                                                "Golden Towel"
+                                            ],
+                                            "bedType": "Luxury Mon'claire Bed",
+                                            "roomSize": "250 sqm",
+                                            "images": [
+                                                "6924572cec30f3351262973e",
+                                                "69225be9a667393ae744152c",
+                                                "69244e4c69097884b6d7a316"
+                                            ],
+                                            "videos": [
+                                                "6924797a57a863cf30a23077"
+                                            ],
+                                            "basePrice": 15000,
+                                            "unitCount": 1,
+                                            "totalRooms": 11,
+                                            "slug": "luxury-deluxe",
+                                            "maxGuests": 5,
+                                            "isFeatured": false,
+                                            "addedBy": "69191ff327cb747014794c2b",
+                                            "tags": [
+                                                "Seaside view",
+                                                "Quiet floor",
+                                                "Free cancellation",
+                                                "Near elevator"
+                                            ],
+                                            "hotelId": "6924639c05a5fcd9196facd8",
+                                            "rating": {
+                                                "average": 0,
+                                                "totalReviews": 0
+                                            },
+                                            "likes": 0,
+                                            "status": "active",
+                                            "createdAt": "2025-11-25T06:13:51.904Z",
+                                            "updatedAt": "2025-12-12T15:05:17.965Z",
+                                            "__v": 0,
+                                            "discountPercent": 0
+                                        },
+                                        "hotelId": "6924639c05a5fcd9196facd8",
+                                        "floor": "8th Floor",
                                         "isAvailable": true,
                                         "status": "maintenance",
-                                        "notes": "AC repair ongoing"
+                                        "notes": "AC repair ongoing",
+                                        "createdAt": "2025-12-12T15:05:17.602Z",
+                                        "updatedAt": "2025-12-12T18:27:48.612Z",
+                                        "__v": 0
                                     }
                                 }
                             }
