@@ -41,6 +41,14 @@
             "description": ""
         },
         {
+            "name": "Room",
+            "description": ""
+        },
+        {
+            "name": "Booking",
+            "description": ""
+        },
+        {
             "name": "END-OF-ROUTES",
             "description": ""
         }
@@ -2759,6 +2767,377 @@
                                     "invalidUploads": [
                                         "6922442213..."
                                     ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/rooms/create": {
+            "post": {
+                "summary": "Create a room",
+                "tags": [
+                    "Room"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "roomNumber": "002",
+                                "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                "hotelId": "692abcdef1234567890abcf (optional)",
+                                "floor": "1st Floor",
+                                "isAvailable": true,
+                                "status": "active",
+                                "notes": "Near elevator"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Room created successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room created successfully",
+                                    "room": {
+                                        "_id": "692abcdef1234567890abcd",
+                                        "roomNumber": "002",
+                                        "roomCode": "R-002",
+                                        "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                        "hotelId": "692abcdef1234567890abcf",
+                                        "floor": "1st Floor",
+                                        "isAvailable": true,
+                                        "status": "active",
+                                        "notes": "Near elevator",
+                                        "createdAt": "2025-12-10T12:00:00.000Z",
+                                        "updatedAt": "2025-12-10T12:00:00.000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/rooms/all": {
+            "get": {
+                "summary": "Get all rooms",
+                "tags": [
+                    "Room"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rooms retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "rooms": [
+                                        {
+                                            "_id": "692abcdef1234567890abcd",
+                                            "roomNumber": "002",
+                                            "roomCode": "R-002",
+                                            "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                            "hotelId": "692abcdef1234567890abcf",
+                                            "floor": "1st Floor",
+                                            "isAvailable": true,
+                                            "status": "active",
+                                            "notes": "Near elevator"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/rooms/{id}": {
+            "get": {
+                "summary": "Get room by ID",
+                "tags": [
+                    "Room"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room retrieved",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "_id": "692abcdef1234567890abcd",
+                                    "roomNumber": "002",
+                                    "roomCode": "R-002",
+                                    "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                    "hotelId": "692abcdef1234567890abcf",
+                                    "floor": "1st Floor",
+                                    "isAvailable": true,
+                                    "status": "active",
+                                    "notes": "Near elevator"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/rooms/update/{id}": {
+            "put": {
+                "summary": "Update room by ID",
+                "tags": [
+                    "Room"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "floor": "2nd Floor",
+                                "status": "maintenance",
+                                "notes": "AC repair ongoing"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Room updated successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room updated successfully",
+                                    "room": {
+                                        "_id": "692abcdef1234567890abcd",
+                                        "roomNumber": "002",
+                                        "roomCode": "R-002",
+                                        "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                        "hotelId": "692abcdef1234567890abcf",
+                                        "floor": "2nd Floor",
+                                        "isAvailable": true,
+                                        "status": "maintenance",
+                                        "notes": "AC repair ongoing"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/rooms/delete/{id}": {
+            "delete": {
+                "summary": "Delete room by ID",
+                "tags": [
+                    "Room"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room deleted"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/bookings/create": {
+            "post": {
+                "summary": "Create a booking",
+                "tags": [
+                    "Booking"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "example": {
+                                    "userId": "6920a4c0c50b206261bc29b7",
+                                    "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                    "guests": [
+                                        {
+                                            "firstName": "Peter",
+                                            "lastName": "Griffin",
+                                            "email": "calbertod@hieu.in (optional)",
+                                            "phone": "+2340223355 (optional)"
+                                        }
+                                    ],
+                                    "checkInDate": "2025-12-14T15:04:00.531Z",
+                                    "checkOutDate": "2025-12-16T15:04:00.531Z",
+                                    "numberOfGuests": 2,
+                                    "bookingType": "automatic",
+                                    "notes": "We are bringing a pet over"
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Booking created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "example": {
+                                        "message": "Booking created successfully"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/bookings/all": {
+            "get": {
+                "summary": "Get all bookings (paginated)",
+                "tags": [
+                    "Booking"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (default 1)"
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of bookings per page (default 50)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of bookings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "example": {
+                                        "pagination": {
+                                            "page": 1,
+                                            "limit": 50,
+                                            "totalDbRecord": 0,
+                                            "totalPages": 0
+                                        },
+                                        "message": "Bookings retrieved successfully",
+                                        "bookings": []
+                                    }
                                 }
                             }
                         }

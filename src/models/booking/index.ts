@@ -1,0 +1,115 @@
+import { IBooking } from "#src/types/booking.model";
+import { Schema, model } from "mongoose";
+import RoomType from "../room-type";
+
+const bookingSchema = new Schema<IBooking>(
+    {
+        userId: { type: Schema.Types.ObjectId, ref: "User" }, // optional
+        adminId: { type: Schema.Types.ObjectId, ref: "Admin" }, // optional
+
+        roomTypeId: {
+            type: Schema.Types.ObjectId,
+            ref: "RoomType",
+            required: true,
+        },
+
+        roomId: {
+            type: Schema.Types.ObjectId,
+            ref: "Room",
+        },
+
+        hotelId: {
+            type: Schema.Types.ObjectId,
+            ref: "Hotel",
+        },
+
+        guests: {
+            type: [
+                {
+                    firstName: { type: String, required: true },
+                    lastName: { type: String, required: true },
+                    email: { type: String },
+                    phoneNumber: { type: String },
+                },
+            ],
+            default: [],
+        },
+
+        checkInDate: { type: Date, required: true },
+        checkOutDate: { type: Date, required: true },
+
+        totalNights: { type: Number },
+        numberOfGuests: { type: Number, required: true },
+
+        amount: { type: Number },
+        pricePerNight: { type: Number },
+
+        bookingType: {
+            type: String,
+            enum: ["manual", "automatic"],
+            required: true,
+        },
+
+        status: {
+            type: String,
+            enum: [
+                "pending",
+                "confirmed",
+                "checked-in",
+                "checked-out",
+                "cancelled",
+            ],
+            default: "pending",
+        },
+
+        notes: { type: String },
+    },
+    { timestamps: true }
+);
+
+// Calculate total nights BEFORE validating
+bookingSchema.pre("validate", function (next) {
+    if (this.checkInDate && this.checkOutDate) {
+        if (this.checkOutDate <= this.checkInDate) {
+            return next(
+                new Error("Check Out Date must be after Check In Date")
+            );
+        }
+
+        const diff =
+            (this.checkOutDate.getTime() - this.checkInDate.getTime()) /
+            (1000 * 60 * 60 * 24);
+
+        this.totalNights = Math.max(1, Math.round(diff));
+    }
+
+    next();
+});
+
+// Calculate price and amount BEFORE validation
+bookingSchema.pre("validate", async function (next) {
+    try {
+        const roomType = await RoomType.findById(this.roomTypeId).lean();
+
+        if (!roomType) {
+            return next(new Error("Invalid roomTypeId – room type not found"));
+        }
+
+        this.pricePerNight = roomType.basePrice;
+        this.amount = this.pricePerNight * this.totalNights;
+
+        next();
+    } catch (err) {
+        next(err as any);
+    }
+});
+
+// Ensure user or admin exists
+bookingSchema.pre("validate", function (next) {
+    if (!this.userId && !this.adminId) {
+        return next(new Error("Either userId or adminId must be provided"));
+    }
+    next();
+});
+
+export default model<IBooking>("Booking", bookingSchema);
