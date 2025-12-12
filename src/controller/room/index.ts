@@ -230,7 +230,9 @@ export const getRoomById: RequestHandler = async (req, res, next) => {
 
         const room = await Room.findById(id).populate("roomTypeId").lean();
         if (!room) return res.status(404).json({ message: "Room not found" });
-        return res.status(200).json({ room });
+        return res
+            .status(200)
+            .json({ message: "Room fetched successfully", room });
     } catch (err) {
         next(err);
     }
