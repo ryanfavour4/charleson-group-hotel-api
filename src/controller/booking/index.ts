@@ -2,6 +2,8 @@ import { RequestHandler } from "express";
 import Booking from "#src/models/booking";
 import { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
+import RoomType from "#src/models/room-type";
+import Room from "#src/models/room";
 
 // ----------------------
 // Create Booking
@@ -21,27 +23,142 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             notes,
         } = req.body;
 
+        // -----------------------------
+        // STEP 1 — Validate user/admin
+        // -----------------------------
         if (!userId && !adminId) {
+            return res.status(400).json({
+                message: "Either userId or adminId must be provided",
+            });
+        }
+
+        // -----------------------------
+        // STEP 2 — Validate dates
+        // -----------------------------
+        if (!checkInDate || !checkOutDate) {
             return res
                 .status(400)
-                .json({ message: "Either userId or adminId must be provided" });
+                .json({ message: "Check In Date and Check Out Date required" });
+        }
+
+        if (new Date(checkInDate) >= new Date(checkOutDate)) {
+            return res
+                .status(400)
+                .json({ message: "Check-out must be after check-in" });
         }
 
         const hotel = await getOrCreateDefaultHotel();
 
-        // Optional: auto-assign room if bookingType is automatic and no roomId
-        let assignedRoomId = roomId;
-        if (bookingType === "automatic" && !roomId) {
-            // TODO: implement room availability logic here
-            // assignedRoomId = await getAvailableRoom(roomTypeId, checkInDate, checkOutDate);
+        // -----------------------------
+        // STEP 3 — Validate room type
+        // -----------------------------
+        const roomType = await RoomType.findById(roomTypeId);
+        if (!roomType) {
+            return res.status(400).json({ message: "Invalid roomTypeId" });
         }
 
-        const booking = new Booking({
-            userId: userId ? userId : undefined,
-            adminId: adminId ? adminId : undefined,
-            roomTypeId: roomTypeId,
-            roomId: assignedRoomId ? assignedRoomId : undefined,
-            hotelId: hotel._id ? hotel._id : undefined,
+        let assignedRoomId = undefined;
+
+        // -----------------------------
+        // STEP 4 — Manual Booking
+        // -----------------------------
+        if (bookingType === "manual") {
+            if (!roomId) {
+                return res
+                    .status(400)
+                    .json({ message: "roomId is required for manual booking" });
+            }
+
+            const room = await Room.findById(roomId);
+            if (!room) {
+                return res.status(400).json({ message: "Invalid roomId" });
+            }
+
+            if (room.roomTypeId.toString() !== roomTypeId) {
+                return res.status(400).json({
+                    message: "Room does not belong to this room type",
+                });
+            }
+
+            if (room.hotelId && hotel._id) {
+                if (room.hotelId.toString() !== hotel._id.toString()) {
+                    return res.status(400).json({
+                        message: "Room does not belong to this hotel",
+                    });
+                }
+            }
+
+            // Validate room availability for date range
+            const overlapping = await Booking.findOne({
+                roomId: roomId,
+                $or: [
+                    {
+                        checkInDate: { $lt: checkOutDate },
+                        checkOutDate: { $gt: checkInDate },
+                    },
+                ],
+            });
+
+            if (overlapping) {
+                return res
+                    .status(400)
+                    .json({ message: "Room unavailable for selected dates" });
+            }
+
+            assignedRoomId = roomId;
+        }
+
+        // -----------------------------
+        // STEP 5 — Automatic Booking
+        // -----------------------------
+        if (bookingType === "automatic") {
+            const rooms = await Room.find({
+                roomTypeId,
+                hotelId: hotel._id,
+                status: "active",
+                isAvailable: true,
+            });
+
+            if (!rooms.length) {
+                return res
+                    .status(400)
+                    .json({ message: "No active rooms in this type" });
+            }
+
+            // find available room based on date overlap
+            for (const room of rooms) {
+                const overlapping = await Booking.findOne({
+                    roomId: room._id,
+                    $or: [
+                        {
+                            checkInDate: { $lt: checkOutDate },
+                            checkOutDate: { $gt: checkInDate },
+                        },
+                    ],
+                });
+
+                if (!overlapping) {
+                    assignedRoomId = room._id;
+                    break;
+                }
+            }
+
+            if (!assignedRoomId) {
+                return res.status(400).json({
+                    message: "No rooms available for selected date range",
+                });
+            }
+        }
+
+        // -----------------------------
+        // STEP 6 — Save Booking
+        // -----------------------------
+        const booking = await Booking.create({
+            userId: userId || undefined,
+            adminId: adminId || undefined,
+            roomTypeId,
+            roomId: assignedRoomId,
+            hotelId: hotel._id,
             guests: guests || [],
             checkInDate,
             checkOutDate,
@@ -49,8 +166,6 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             bookingType,
             notes,
         });
-
-        await booking.save();
 
         return res.status(201).json({
             message: "Booking created successfully",
@@ -69,7 +184,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
 // ----------------------
 export const getAllBookings: RequestHandler = async (req, res, next) => {
     try {
-        let { page = "1", limit = "50" } = req.query;
+        let { page = 1, limit = 50 } = req.query;
 
         const pageNum = Math.max(parseInt(page as string, 10), 1);
         const limitNum = Math.max(parseInt(limit as string, 10), 1);
