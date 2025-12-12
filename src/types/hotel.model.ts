@@ -1,5 +1,4 @@
 import { Document } from "mongoose";
-
 export interface IHotel extends Document {
     name: string;
     slug?: string; // e.g., "charleson-hotel"
