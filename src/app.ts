@@ -17,6 +17,8 @@ import uploadTransparentRouter from "./routes/upload-transparent";
 import adminAuthRouter from "./routes/admin";
 import usersRouter from "./routes/user";
 import roomTypesRouter from "./routes/room-type";
+import servicesRouter from "./routes/service";
+import servicesBookingsRouter from "./routes/service-booking";
 import roomsRouter from "./routes/room";
 import bookingsRouter from "./routes/booking";
 import createHttpError, { isHttpError } from "http-errors";
@@ -90,6 +92,8 @@ app.use("/api/v1/upload-transparent", uploadTransparentRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
 app.use("/api/v1/users", usersRouter);
 app.use("/api/v1/room-types", roomTypesRouter);
+app.use("/api/v1/services", servicesRouter);
+app.use("/api/v1/services-bookings", servicesBookingsRouter);
 app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 
