@@ -374,6 +374,10 @@ export const editProfile: RequestHandler = async (req, res, next) => {
         const allowedUpdates: Record<string, boolean> = {
             fullName: true,
             country: true,
+            gender: true,
+            dateOfBirth: true,
+            address: true,
+            postalCode: true,
             phone: true,
             avatarUploadId: true,
             avatar: true,

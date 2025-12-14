@@ -20,6 +20,12 @@ export interface KycStatus {
 export interface IUser extends Document {
     email: string;
     userId: string;
+    // new fields
+    gender: string;
+    dateOfBirth: Date;
+    address: string;
+    postalCode: string;
+    //
     password?: string;
     fullName: string;
     finalAvatar?: string;
