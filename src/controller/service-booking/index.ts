@@ -210,7 +210,6 @@ export const getMyServiceBookingById: RequestHandler = async (
     next
 ) => {
     const { id } = req.params;
-
     const user = req.user as IUser | undefined;
 
     if (!Types.ObjectId.isValid(id)) {
@@ -229,25 +228,23 @@ export const getMyServiceBookingById: RequestHandler = async (
             });
         }
 
-        // If logged in as USER, enforce ownership
-        if (
-            user &&
-            booking.userId?.toString() !== (user as any)._id.toString()
-        ) {
-            return res.status(403).json({
-                message: "You don't have permission to view this booking",
-            });
-        }
+        // Enforce ownership ONLY for users
+        if (user) {
+            const bookingUserId =
+                typeof booking.userId === "object"
+                    ? booking.userId._id
+                    : booking.userId;
 
-        const populated = booking.populate([
-            { path: "serviceId" },
-            { path: "userId", select: "fullName email" },
-            { path: "adminId", select: "fullName email" },
-        ]);
+            if (bookingUserId?.toString() !== (user as any)._id.toString()) {
+                return res.status(403).json({
+                    message: "You don't have permission to view this booking",
+                });
+            }
+        }
 
         return res.status(200).json({
             message: "Service booking fetched successfully",
-            booking: populated,
+            booking,
         });
     } catch (err) {
         next(err);
