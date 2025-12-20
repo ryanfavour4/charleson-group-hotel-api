@@ -3277,7 +3277,21 @@
                                 "serviceType": "restaurant",
                                 "name": "Main Restaurant",
                                 "description": "Serves breakfast, lunch and dinner",
-                                "image": "66c5e9a1f1a2b3c4d5e6f111",
+                                "images": [
+                                    {
+                                        "_id": "69245727...",
+                                        "url": "https://res.cloudinary.com/.../image/upload/.../kyc-document-image-....jpg",
+                                        "publicId": "charleson-hotel/kyc-document-image/.../user-...",
+                                        "assetId": "79c6aae7f69dc...",
+                                        "type": "kyc-document-image",
+                                        "resourceType": "image",
+                                        "ownerId": "69191ff327...",
+                                        "ownerModel": "User",
+                                        "createdAt": "2025-11-24T13:01:27.503Z",
+                                        "updatedAt": "2025-11-24T13:01:27.503Z",
+                                        "__v": 0
+                                    }
+                                ],
                                 "deliverable": true,
                                 "items": [
                                     {
@@ -3314,7 +3328,51 @@
                 "description": "Fetch all services (active and inactive)",
                 "responses": {
                     "200": {
-                        "description": "Services fetched successfully"
+                        "description": "Services fetched successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Services retrieved successfully",
+                                    "pagination": {
+                                        "page": 1,
+                                        "limit": 20,
+                                        "totalDbRecord": 134,
+                                        "totalPages": 7
+                                    },
+                                    "data": {
+                                        "hotelId": "66c5e9a1f1a2b3c4d5e6f789",
+                                        "serviceType": "restaurant",
+                                        "name": "Main Restaurant",
+                                        "description": "Serves breakfast, lunch and dinner",
+                                        "images": [
+                                            {
+                                                "_id": "69245727...",
+                                                "url": "https://res.cloudinary.com/.../image/upload/.../kyc-document-image-....jpg",
+                                                "publicId": "charleson-hotel/kyc-document-image/.../user-...",
+                                                "assetId": "79c6aae7f69dc...",
+                                                "type": "kyc-document-image",
+                                                "resourceType": "image",
+                                                "ownerId": "69191ff327...",
+                                                "ownerModel": "User",
+                                                "createdAt": "2025-11-24T13:01:27.503Z",
+                                                "updatedAt": "2025-11-24T13:01:27.503Z",
+                                                "__v": 0
+                                            }
+                                        ],
+                                        "deliverable": true,
+                                        "items": [
+                                            {
+                                                "name": "Jollof Rice",
+                                                "description": "Spicy Nigerian jollof",
+                                                "price": 4500,
+                                                "image": "66c5e9a1f1a2b3c4d5e6f222",
+                                                "category": "meals"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

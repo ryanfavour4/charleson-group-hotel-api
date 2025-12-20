@@ -14,7 +14,7 @@ export interface IService extends Document {
 
     name: string;
     description?: string;
-    image: Types.ObjectId;
+    images: Types.ObjectId[];
 
     maxCapacity?: number; // for gym, spa, swimming
     deliverable?: boolean; // restaurant / bar

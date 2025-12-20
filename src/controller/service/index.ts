@@ -10,7 +10,7 @@ export const createService: RequestHandler = async (req, res, next) => {
             serviceType,
             name,
             description,
-            image,
+            images = [],
             maxCapacity,
             deliverable,
             pricePerHour,
@@ -18,59 +18,90 @@ export const createService: RequestHandler = async (req, res, next) => {
             items = [],
         } = req.body;
 
-        if (!serviceType || !name || !image) {
+        // --- BASIC VALIDATION ---
+        if (
+            !serviceType ||
+            !name ||
+            !Array.isArray(images) ||
+            images.length === 0
+        ) {
             return res.status(400).json({
-                message: "Missing required fields",
+                message:
+                    "serviceType, name, and at least one image are required",
             });
         }
 
         const hotel = await getOrCreateDefaultHotel();
 
-        // --- validate service image ---
-        if (!mongoose.isValidObjectId(image)) {
-            return res
-                .status(400)
-                .json({ message: "Invalid service image ID" });
+        /**
+         * ==========================
+         * VALIDATE SERVICE IMAGES
+         * ==========================
+         */
+        const invalidImageIds = images.filter(
+            (id: string) => !mongoose.isValidObjectId(id)
+        );
+
+        if (invalidImageIds.length > 0) {
+            return res.status(400).json({
+                message: "Invalid service image IDs",
+                invalidImageIds,
+            });
         }
 
-        const serviceImage = await Upload.findById(image);
-        if (!serviceImage) {
-            return res.status(400).json({ message: "Service image not found" });
+        const existingImages = await Upload.find({
+            _id: { $in: images },
+        });
+
+        if (existingImages.length !== images.length) {
+            return res.status(400).json({
+                message: "One or more service images do not exist",
+            });
         }
 
-        // --- validate item images ---
-        const itemImageIds = items.map((i: any) => i.image).filter(Boolean);
-        console.log(itemImageIds, "ITEMIMAGEIDS");
+        /**
+         * ==========================
+         * VALIDATE ITEM IMAGES
+         * ==========================
+         */
+        const itemImageIds = items
+            .map((item: any) => item.image)
+            .filter(Boolean);
 
         if (itemImageIds.length > 0) {
-            const invalidIds = itemImageIds.filter(
+            const invalidItemImages = itemImageIds.filter(
                 (id: string) => !mongoose.isValidObjectId(id)
             );
 
-            if (invalidIds.length > 0) {
+            if (invalidItemImages.length > 0) {
                 return res.status(400).json({
                     message: "Invalid item image IDs",
-                    invalidIds,
+                    invalidItemImages,
                 });
             }
 
-            const existingUploads = await Upload.find({
+            const existingItemImages = await Upload.find({
                 _id: { $in: itemImageIds },
             });
 
-            if (existingUploads.length !== itemImageIds.length) {
+            if (existingItemImages.length !== itemImageIds.length) {
                 return res.status(400).json({
                     message: "One or more item images do not exist",
                 });
             }
         }
 
+        /**
+         * ==========================
+         * CREATE SERVICE
+         * ==========================
+         */
         const service = await Service.create({
             hotelId: hotel._id,
             serviceType,
             name,
             description,
-            image,
+            images,
             maxCapacity,
             deliverable,
             pricePerHour,
@@ -79,7 +110,7 @@ export const createService: RequestHandler = async (req, res, next) => {
         });
 
         const populated = await service.populate([
-            { path: "image" },
+            { path: "images" },
             { path: "items.image" },
             { path: "hotelId" },
         ]);
@@ -174,7 +205,7 @@ export const updateService: RequestHandler = async (req, res, next) => {
             serviceType,
             name,
             description,
-            image,
+            images,
             maxCapacity,
             deliverable,
             pricePerHour,
@@ -183,29 +214,34 @@ export const updateService: RequestHandler = async (req, res, next) => {
             isActive,
         } = req.body;
 
-        // --- image validation ---
-        if (image) {
-            if (!mongoose.isValidObjectId(image)) {
-                return res
-                    .status(400)
-                    .json({ message: "Invalid service image ID" });
+        // --- service images ---
+        if (images) {
+            const invalidIds = images.filter(
+                (id: string) => !mongoose.isValidObjectId(id)
+            );
+
+            if (invalidIds.length) {
+                return res.status(400).json({
+                    message: "Invalid service image IDs",
+                    invalidIds,
+                });
             }
 
-            const exists = await Upload.findById(image);
-            if (!exists) {
-                return res
-                    .status(400)
-                    .json({ message: "Service image not found" });
+            const uploads = await Upload.find({ _id: { $in: images } });
+            if (uploads.length !== images.length) {
+                return res.status(400).json({
+                    message: "One or more service images do not exist",
+                });
             }
 
-            service.image = image;
+            service.images = images;
         }
 
-        // --- item image validation ---
+        // --- item images ---
         if (items) {
             const itemImageIds = items.map((i: any) => i.image).filter(Boolean);
 
-            if (itemImageIds.length > 0) {
+            if (itemImageIds.length) {
                 const existing = await Upload.find({
                     _id: { $in: itemImageIds },
                 });
@@ -225,7 +261,6 @@ export const updateService: RequestHandler = async (req, res, next) => {
         if (description !== undefined) service.description = description;
         if (maxCapacity !== undefined) service.maxCapacity = maxCapacity;
         if (typeof deliverable === "boolean") service.deliverable = deliverable;
-
         if (pricePerHour !== undefined) service.pricePerHour = pricePerHour;
         if (pricePerDay !== undefined) service.pricePerDay = pricePerDay;
         if (typeof isActive === "boolean") service.isActive = isActive;
@@ -233,7 +268,7 @@ export const updateService: RequestHandler = async (req, res, next) => {
         await service.save(); // triggers pricing validation
 
         const populated = await service.populate([
-            { path: "image" },
+            { path: "images" },
             { path: "items.image" },
             { path: "hotelId" },
         ]);

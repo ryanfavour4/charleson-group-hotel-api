@@ -22,7 +22,7 @@ const serviceSchema = new Schema<IService>(
         name: { type: String, required: true },
         description: { type: String },
 
-        image: { type: Schema.Types.ObjectId, ref: "Upload", required: true },
+        images: [{ type: Schema.Types.ObjectId, ref: "Upload", default: [] }],
 
         maxCapacity: { type: Number },
         deliverable: { type: Boolean },
