@@ -112,7 +112,7 @@ export const uploadFiles = async (req: Request, res: Response) => {
 
 export const getUploadedFilesById: RequestHandler = async (req, res, next) => {
     const id = req.params.id as string;
-
+    console.log("ID OF FILE", id);
     try {
         if (!mongoose.isValidObjectId(id)) {
             return res.status(400).json({

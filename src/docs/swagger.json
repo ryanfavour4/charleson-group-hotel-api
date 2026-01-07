@@ -3256,6 +3256,183 @@
                 }
             }
         },
+        "/bookings/{id}": {
+            "get": {
+                "summary": "Get booking by ID",
+                "tags": [
+                    "Booking"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get Booking full details",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Booking retrieved",
+                                    "bookings": [
+                                        {
+                                            "_id": "693caa3c58c937e2215607bf",
+                                            "userId": null,
+                                            "roomTypeId": {
+                                                "_id": "6925491fa1c56c4c638eadbc",
+                                                "name": "Luxury Deluxe",
+                                                "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
+                                                "amenities": [
+                                                    "AC",
+                                                    "Chandelier",
+                                                    "Shower",
+                                                    "Smart TV",
+                                                    "Golden Towel"
+                                                ],
+                                                "bedType": "Luxury Mon'claire Bed",
+                                                "roomSize": "250 sqm",
+                                                "images": [
+                                                    "6924572cec30f3351262973e",
+                                                    "69225be9a667393ae744152c",
+                                                    "69244e4c69097884b6d7a316"
+                                                ],
+                                                "videos": [
+                                                    "6924797a57a863cf30a23077"
+                                                ],
+                                                "basePrice": 15000,
+                                                "unitCount": 1,
+                                                "totalRooms": 1,
+                                                "slug": "luxury-deluxe",
+                                                "maxGuests": 5,
+                                                "isFeatured": false,
+                                                "addedBy": "69191ff327cb747014794c2b",
+                                                "tags": [
+                                                    "Seaside view",
+                                                    "Quiet floor",
+                                                    "Free cancellation",
+                                                    "Near elevator"
+                                                ],
+                                                "hotelId": "6924639c05a5fcd9196facd8",
+                                                "rating": {
+                                                    "average": 0,
+                                                    "totalReviews": 0
+                                                },
+                                                "likes": 0,
+                                                "status": "active",
+                                                "createdAt": "2025-11-25T06:13:51.904Z",
+                                                "updatedAt": "2025-12-12T15:05:17.965Z",
+                                                "__v": 0,
+                                                "discountPercent": 0
+                                            },
+                                            "roomId": {
+                                                "_id": "693c2f2d049f4684786c2948",
+                                                "roomNumber": "002",
+                                                "roomCode": "6LC5V9ZBAO",
+                                                "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                                "hotelId": "6924639c05a5fcd9196facd8",
+                                                "floor": "8th Floor",
+                                                "isAvailable": true,
+                                                "status": "active",
+                                                "notes": "AC repair ongoing",
+                                                "createdAt": "2025-12-12T15:05:17.602Z",
+                                                "updatedAt": "2025-12-12T18:27:48.612Z",
+                                                "__v": 0
+                                            },
+                                            "hotelId": {
+                                                "_id": "6924639c05a5fcd9196facd8",
+                                                "name": "Charleson Luxury Hotel"
+                                            },
+                                            "guests": [
+                                                {
+                                                    "firstName": "Peter",
+                                                    "lastName": "Griffin",
+                                                    "email": "calbertod@hieu.in",
+                                                    "_id": "693caa3c58c937e2215607c0"
+                                                }
+                                            ],
+                                            "checkInDate": "2025-12-14T15:04:00.531Z",
+                                            "checkOutDate": "2025-12-16T15:04:00.531Z",
+                                            "numberOfGuests": 2,
+                                            "bookingType": "automatic",
+                                            "status": "pending",
+                                            "notes": "We are bringing a pet over",
+                                            "totalNights": 2,
+                                            "pricePerNight": 15000,
+                                            "amount": 30000,
+                                            "createdAt": "2025-12-12T23:50:20.612Z",
+                                            "updatedAt": "2025-12-12T23:50:20.612Z",
+                                            "__v": 0
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/bookings/update/{id}/status": {
+            "put": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "Update a booking status",
+                "description": "Update booking status with the following values, (pending | confirmed | checked-in | checked-out | cancelled)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "example": "66c5e9a1f1a2b3c4d5e6f999"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "status": "cancelled"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Service updated successfully"
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "description": "Service not found"
+                    }
+                }
+            }
+        },
         "/services/create": {
             "post": {
                 "tags": [
@@ -3433,7 +3610,9 @@
                                         "name": "Grilled Chicken",
                                         "price": 6500,
                                         "category": "meals",
-                                        "image": "66c5e9a1f1a2b3c4d5e6f333"
+                                        "image": [
+                                            "66c5e9a1f1a2b3c4d5e6f333"
+                                        ]
                                     }
                                 ]
                             }
