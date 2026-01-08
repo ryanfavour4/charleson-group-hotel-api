@@ -345,8 +345,8 @@ export const changePassword: RequestHandler = async (req, res) => {
         }
 
         // Hash new password (same way you do in signup)
-        const salt = await bcrypt.genSalt(12);
-        dbUser.password = await bcrypt.hash(newPassword, salt);
+        // const salt = await bcrypt.genSalt(12);
+        // dbUser.password = await bcrypt.hash(newPassword, salt);
         await dbUser.save();
 
         return res.json({ message: "Password changed successfully" });

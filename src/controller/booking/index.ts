@@ -220,6 +220,87 @@ export const getAllBookings: RequestHandler = async (req, res, next) => {
 };
 
 // ----------------------
+// Get All Bookings By User (Paginated)
+// ----------------------
+export const getAllBookingsByUser: RequestHandler = async (req, res, next) => {
+    try {
+        const userId = (req.user as any)?._id; // from auth middleware. if a user is trying to get their bookings
+        const adminId = (req.admin as any)?._id; // from auth middleware. if a admin is trying to get user bookings
+        const { userId: userParamId } = req.params;
+        // if the user is trying to get their own bookings they dont need to have param
+        // if admin is trying to get a user booking that means there will be an admin id and they will need a user param id
+
+        let query: any = {};
+
+        // =========================
+        // RESOLVE QUERY OWNER
+        // =========================
+
+        // Case 1: Normal user → only their own bookings
+        if (userId && !adminId) {
+            query.userId = userId;
+        }
+
+        // Case 2: Admin → must provide a userId param
+        else if (adminId) {
+            if (!userParamId) {
+                return res.status(400).json({
+                    message: "userId parameter is required for admin requests",
+                });
+            }
+
+            if (!Types.ObjectId.isValid(userParamId)) {
+                return res.status(400).json({
+                    message: "Invalid userId parameter",
+                });
+            }
+
+            query.userId = userParamId;
+        }
+
+        // Case 3: No valid auth
+        else {
+            return res.status(401).json({
+                message: "Unauthorized access",
+            });
+        }
+
+        let { page = 1, limit = 50 } = req.query;
+
+        const pageNum = Math.max(parseInt(page as string, 10), 1);
+        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [bookings, total] = await Promise.all([
+            Booking.find(query)
+                .populate("userId")
+                .populate("adminId")
+                .populate("roomTypeId")
+                .populate("roomId")
+                .populate("hotelId")
+                .skip(skip)
+                .limit(limitNum)
+                .sort({ createdAt: -1 })
+                .lean(),
+            Booking.countDocuments(),
+        ]);
+
+        return res.status(200).json({
+            pagination: {
+                page: pageNum,
+                limit: limitNum,
+                totalDbRecord: total,
+                totalPages: Math.ceil(total / limitNum),
+            },
+            message: "Bookings retrieved successfully",
+            bookings,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
 // Get Booking by ID
 // ----------------------
 export const getBookingById: RequestHandler = async (req, res, next) => {
