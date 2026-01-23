@@ -33,6 +33,7 @@ const allowedOrigins = [
     "https://charleson-hotel-webapp-v2.vercel.app", // dev
     "https://charleson-group-hotel-api.onrender.com", // dev
     "https://charleson-hotel-webapp-v2.vercel.app", // prod
+    "https://charleson-hotel-admin.vercel.app/", // admin dev
 ];
 
 // Middleware setup
@@ -49,11 +50,11 @@ app.use(
 
             console.log("❌🔀 CORS BLOCKED:", origin);
             return callback(
-                new Error("❌🔀 CORS not allowed from this origin")
+                new Error("❌🔀 CORS not allowed from this origin"),
             );
         },
         credentials: true, // important if you’re using cookies or sessions
-    })
+    }),
 );
 app.use(
     session({
@@ -68,7 +69,7 @@ app.use(
             secure: getEnv("ENVIRONMENT") === "production",
             maxAge: 1000 * 60 * 5,
         },
-    })
+    }),
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -101,8 +102,8 @@ app.get("/", (_, res) =>
     res
         .status(200)
         .json(
-            `Welcome to Charleson's Group Hotel API. Visit /docs for Swagger documentation.`
-        )
+            `Welcome to Charleson's Group Hotel API. Visit /docs for Swagger documentation.`,
+        ),
 );
 
 // ! FALLBACK 404 MIDDLEWARE
