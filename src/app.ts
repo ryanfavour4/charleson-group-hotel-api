@@ -21,6 +21,7 @@ import servicesRouter from "./routes/service";
 import servicesBookingsRouter from "./routes/service-booking";
 import roomsRouter from "./routes/room";
 import bookingsRouter from "./routes/booking";
+import paymentRouter from "./routes/payment.routes";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
@@ -97,6 +98,7 @@ app.use("/api/v1/services", servicesRouter);
 app.use("/api/v1/services-bookings", servicesBookingsRouter);
 app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
+app.use("/api/v1/payments", paymentRouter);
 
 app.get("/", (_, res) =>
     res
