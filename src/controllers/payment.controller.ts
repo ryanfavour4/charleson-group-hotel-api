@@ -7,7 +7,7 @@ import { getEnv } from "../utils/env";
 declare global {
   namespace Express {
     interface User {
-      _id: string;
+      id: string;
       email: string;
       firstName: string;
       lastName: string;
@@ -23,7 +23,7 @@ export const initializePayment = async (req: Request, res: Response) => {
     const payment = await paymentService.createPayment({
       amount,
       method,
-      paidBy: req.user._id,
+      paidBy: req.user.id,
       paidByModel: "User",
       relatedTo,
       description,
@@ -31,13 +31,13 @@ export const initializePayment = async (req: Request, res: Response) => {
       ipAddress: req.ip,
     });
 
-    const result = await paymentService.initializePayment(payment._id);
+    const result = await paymentService.initializePayment(payment.id);
 
     res.json({
       success: true,
       data: {
         ...result,
-        paymentId: payment._id,
+        paymentId: payment.id,
       },
     });
   } catch (error) {
@@ -50,10 +50,10 @@ export const initializePayment = async (req: Request, res: Response) => {
 
 export const verifyPayment = async (req: Request, res: Response) => {
   try {
-    const { reference, method } = req.query;
+    const {  method, tx_ref } = req.query;
     
     const payment = await paymentService.verifyPayment(
-      reference as string,
+      tx_ref as string,
       method as PaymentMethod
     );
 
@@ -72,7 +72,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
 export const getPayment = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const payment = await paymentService.getPaymentById(id, req.user._id);
+    const payment = await paymentService.getPaymentById(id, req.user.id);
 
     if (!payment) {
       return res.status(404).json({
@@ -96,8 +96,10 @@ export const getPayment = async (req: Request, res: Response) => {
 export const getMyPayments = async (req: Request, res: Response) => {
   try {
     const { page = 1, limit = 10 } = req.query;
+    console.log(req.user.id);
+
     const result = await paymentService.getUserPayments(
-      req.user._id,
+      req.user.id,
       Number(page),
       Number(limit)
     );
@@ -124,6 +126,7 @@ export const handleWebhook = async (req: Request, res: Response) => {
     if (method === 'flutterwave') {
       const secretHash = getEnv('FLUTTERWAVE_WEBHOOK_SECRET_HASH');
       if (secretHash && signature !== secretHash) {
+        console.log({secretHash, signature})
         console.error('Invalid webhook signature');
         return res.status(401).json({ status: 'error', message: 'Invalid signature' });
       }

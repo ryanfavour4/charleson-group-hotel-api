@@ -2,7 +2,10 @@ import { Types } from "mongoose";
 import Payment, { IPayment, PaymentMethod, PaymentStatus } from "../models/payment";
 import { paymentService } from "../payment/PaymentServiceFactory";
 import { getEnv } from "../utils/env";
-import { v4 as uuidv4 } from 'uuid';
+import mongoose from "mongoose";
+
+// Dynamic import for ESM compatibility
+// const { v4: uuidv4 } = await import('uuid');
 
 export const createPayment = async (data: {
   amount: number;
@@ -15,7 +18,7 @@ export const createPayment = async (data: {
   ipAddress?: string;
 }) => {
   // Generate a unique reference using UUID
-  const reference = `CHARLESON-${Date.now()}-${uuidv4().substr(0, 8)}`;
+  const reference = `CHARLESON-${Date.now()}`;
   
   const session = await Payment.startSession();
   session.startTransaction();
@@ -70,7 +73,7 @@ export const initializePayment = async (paymentId: string) => {
           phoneNumber: user.phoneNumber,
         },
         meta: {
-          paymentId: payment._id.toString(),
+          paymentId: payment.id.toString(),
           ...payment.metadata,
         },
       }
@@ -84,7 +87,7 @@ export const initializePayment = async (paymentId: string) => {
     
     return {
       ...result,
-      paymentId: payment._id,
+      paymentId: payment.id,
     };
   } catch (error) {
     await session.abortTransaction();
@@ -99,7 +102,8 @@ export const verifyPayment = async (reference: string, method: PaymentMethod) =>
   session.startTransaction();
 
   try {
-    const payment = await Payment.findOne({ reference }).session(session);
+    console.log({reference})
+    const payment = await Payment.findOne({ reference })//.session(session);
     if (!payment) throw new Error("Payment not found");
 
     // Verify payment with Flutterwave
@@ -155,7 +159,7 @@ const updateRelatedEntity = async (payment: IPayment, session: any) => {
 };
 
 export const getPaymentById = async (id: string, userId?: string) => {
-  const query: any = { _id: id };
+  const query: any = { id: id };
   if (userId) {
     query.$or = [
       { paidBy: userId, paidByModel: "User" },
