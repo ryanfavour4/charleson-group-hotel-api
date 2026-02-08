@@ -84,7 +84,4 @@ paymentSchema.pre("validate", function (next) {
     next();
 });
 
-paymentSchema.index({ reference: 1 });
-paymentSchema.index({ flutterwaveRef: 1 });
-
 export default model<IPayment>("Payment", paymentSchema);
