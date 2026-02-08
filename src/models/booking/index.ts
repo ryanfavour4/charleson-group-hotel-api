@@ -62,9 +62,15 @@ const bookingSchema = new Schema<IBooking>(
             default: "pending",
         },
 
+        paymentStatus: {
+            type: String,
+            enum: ["paid", "not-paid", "failed"],
+            default: "not-paid",
+        },
+
         notes: { type: String },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 // Calculate total nights BEFORE validating
@@ -72,7 +78,7 @@ bookingSchema.pre("validate", function (next) {
     if (this.checkInDate && this.checkOutDate) {
         if (this.checkOutDate <= this.checkInDate) {
             return next(
-                new Error("Check Out Date must be after Check In Date")
+                new Error("Check Out Date must be after Check In Date"),
             );
         }
 

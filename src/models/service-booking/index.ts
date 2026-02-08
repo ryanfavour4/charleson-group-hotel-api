@@ -57,9 +57,15 @@ const serviceBookingSchema = new Schema<IServiceBooking>(
             default: "pending",
         },
 
+        paymentStatus: {
+            type: String,
+            enum: ["paid", "not-paid", "failed"],
+            default: "not-paid",
+        },
+
         notes: { type: String },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 serviceBookingSchema.pre("validate", function (next) {
@@ -78,7 +84,7 @@ serviceBookingSchema.pre("validate", function (next) {
         (!this.startTime && this.endTime)
     ) {
         return next(
-            new Error("Both startTime and endTime must be provided together.")
+            new Error("Both startTime and endTime must be provided together."),
         );
     }
 

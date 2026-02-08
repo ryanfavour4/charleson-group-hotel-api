@@ -21,7 +21,7 @@ import servicesRouter from "./routes/service";
 import servicesBookingsRouter from "./routes/service-booking";
 import roomsRouter from "./routes/room";
 import bookingsRouter from "./routes/booking";
-import paymentRouter from "./routes/payment.routes";
+import paymentRouter from "./routes/payment";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();

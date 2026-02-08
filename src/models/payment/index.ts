@@ -1,79 +1,90 @@
-import mongoose, { Schema, Document } from "mongoose";
-
-export type PaymentStatus = 
-  | "pending" 
-  | "processing" 
-  | "completed" 
-  | "failed" 
-  | "refunded";
-
-export type PaymentMethod = 
-  | "flutterwave" 
-  | "paypal" 
-  | "moniepoint" 
-  | "cash" 
-  | "bank_transfer";
-
-export interface IPayment extends Document {
-  amount: number;
-  currency: string;
-  reference: string;
-  paymentReference?: string;
-  status: PaymentStatus;
-  method: PaymentMethod;
-  description?: string;
-  paidBy: mongoose.Types.ObjectId;
-  paidByModel: "User" | "Admin";
-  relatedTo: {
-    kind: string;
-    item: mongoose.Types.ObjectId;
-  };
-  paidAt?: Date;
-  failureReason?: string;
-  gatewayResponse?: any;
-  metadata?: any;
-  ipAddress?: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import { Schema, model } from "mongoose";
+import { IServiceBooking } from "#src/types/service-booking.model";
+import { IPayment } from "#src/types/payment.model";
 
 const paymentSchema = new Schema<IPayment>(
-  {
-    amount: { type: Number, required: true },
-    currency: { type: String, default: "NGN" },
-    reference: { type: String, required: true, unique: true },
-    paymentReference: String,
-    status: {
-      type: String,
-      enum: ["pending", "processing", "completed", "failed", "refunded"],
-      default: "pending",
+    {
+        hotelId: { type: Schema.Types.ObjectId, ref: "Hotel", required: true },
+        userId: { type: Schema.Types.ObjectId, ref: "User" },
+        adminId: { type: Schema.Types.ObjectId, ref: "Admin" },
+
+        paymentFor: {
+            type: String,
+            enum: ["room-booking", "service-booking"],
+            default: "room-booking",
+        },
+
+        roomBookingId: {
+            type: Schema.Types.ObjectId,
+            ref: "Booking",
+        },
+
+        serviceBookingId: {
+            type: Schema.Types.ObjectId,
+            ref: "ServiceBooking",
+        },
+
+        amount: { type: Number },
+        currency: { type: String, default: "NGN" },
+
+        method: {
+            type: String,
+            enum: ["flutterwave", "cash"],
+            default: "flutterwave",
+            required: true,
+        },
+
+        status: {
+            type: String,
+            enum: ["pending", "successful", "failed", "cancelled", "refunded"],
+            default: "pending",
+        },
+
+        reference: {
+            type: String,
+            required: true,
+            unique: true,
+        },
+
+        paidAt: {
+            type: Date,
+            default: Date.now,
+        },
+
+        flutterwaveRef: { type: String },
+
+        metadata: {
+            type: Schema.Types.Mixed,
+        },
     },
-    method: {
-      type: String,
-      enum: ["flutterwave", "paypal", "moniepoint", "cash", "bank_transfer"],
-      required: true,
-    },
-    description: String,
-    paidBy: { type: Schema.Types.ObjectId, required: true, refPath: "paidByModel" },
-    paidByModel: { type: String, required: true, enum: ["User", "Admin"] },
-    relatedTo: {
-      kind: { type: String, required: true },
-      item: { type: Schema.Types.ObjectId, required: true, refPath: "relatedTo.kind" },
-    },
-    paidAt: Date,
-    failureReason: String,
-    gatewayResponse: Schema.Types.Mixed,
-    metadata: Schema.Types.Mixed,
-    ipAddress: String,
-  },
-  { timestamps: true }
+    { timestamps: true },
 );
 
-// Indexes
-paymentSchema.index({ reference: 1 });
-paymentSchema.index({ paymentReference: 1 });
-paymentSchema.index({ "relatedTo.kind": 1, "relatedTo.item": 1 });
-paymentSchema.index({ paidBy: 1, paidByModel: 1 });
-paymentSchema.index({ status: 1 });
+/**
+ * SAFETY RULES
+ */
+paymentSchema.pre("validate", function (next) {
+    // must belong to ONE thing only
+    const hasRoom = !!this.roomBookingId;
+    const hasService = !!this.serviceBookingId;
 
-export default mongoose.model<IPayment>("Payment", paymentSchema);
+    if (hasRoom === hasService) {
+        return next(
+            new Error(
+                "Payment must reference either a room booking or a service booking.",
+            ),
+        );
+    }
+
+    // cash payments must have admin
+    if (this.method === "cash" && !this.adminId) {
+        return next(new Error("Cash payments must be recorded by an admin."));
+    }
+
+    next();
+});
+
+paymentSchema.index({ reference: 1 });
+paymentSchema.index({ flutterwaveRef: 1 });
+
+export default model<IPayment>("Payment", paymentSchema);

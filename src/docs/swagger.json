@@ -57,6 +57,10 @@
             "description": ""
         },
         {
+            "name": "Payments",
+            "description": ""
+        },
+        {
             "name": "END-OF-ROUTES",
             "description": ""
         }
@@ -3247,96 +3251,96 @@
                                             "totalPages": 0
                                         },
                                         "message": "Bookings retrieved successfully",
-                                    "bookings": [
-                                        {
-                                            "_id": "693caa3c58c937e2215607bf",
-                                            "userId": null,
-                                            "roomTypeId": {
-                                                "_id": "6925491fa1c56c4c638eadbc",
-                                                "name": "Luxury Deluxe",
-                                                "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
-                                                "amenities": [
-                                                    "AC",
-                                                    "Chandelier",
-                                                    "Shower",
-                                                    "Smart TV",
-                                                    "Golden Towel"
-                                                ],
-                                                "bedType": "Luxury Mon'claire Bed",
-                                                "roomSize": "250 sqm",
-                                                "images": [
-                                                    "6924572cec30f3351262973e",
-                                                    "69225be9a667393ae744152c",
-                                                    "69244e4c69097884b6d7a316"
-                                                ],
-                                                "videos": [
-                                                    "6924797a57a863cf30a23077"
-                                                ],
-                                                "basePrice": 15000,
-                                                "unitCount": 1,
-                                                "totalRooms": 1,
-                                                "slug": "luxury-deluxe",
-                                                "maxGuests": 5,
-                                                "isFeatured": false,
-                                                "addedBy": "69191ff327cb747014794c2b",
-                                                "tags": [
-                                                    "Seaside view",
-                                                    "Quiet floor",
-                                                    "Free cancellation",
-                                                    "Near elevator"
-                                                ],
-                                                "hotelId": "6924639c05a5fcd9196facd8",
-                                                "rating": {
-                                                    "average": 0,
-                                                    "totalReviews": 0
+                                        "bookings": [
+                                            {
+                                                "_id": "693caa3c58c937e2215607bf",
+                                                "userId": null,
+                                                "roomTypeId": {
+                                                    "_id": "6925491fa1c56c4c638eadbc",
+                                                    "name": "Luxury Deluxe",
+                                                    "description": "Luxury Deluxe offers you a comfortable and wide space, the room is packed with golden souvenirs and exquisite demure items",
+                                                    "amenities": [
+                                                        "AC",
+                                                        "Chandelier",
+                                                        "Shower",
+                                                        "Smart TV",
+                                                        "Golden Towel"
+                                                    ],
+                                                    "bedType": "Luxury Mon'claire Bed",
+                                                    "roomSize": "250 sqm",
+                                                    "images": [
+                                                        "6924572cec30f3351262973e",
+                                                        "69225be9a667393ae744152c",
+                                                        "69244e4c69097884b6d7a316"
+                                                    ],
+                                                    "videos": [
+                                                        "6924797a57a863cf30a23077"
+                                                    ],
+                                                    "basePrice": 15000,
+                                                    "unitCount": 1,
+                                                    "totalRooms": 1,
+                                                    "slug": "luxury-deluxe",
+                                                    "maxGuests": 5,
+                                                    "isFeatured": false,
+                                                    "addedBy": "69191ff327cb747014794c2b",
+                                                    "tags": [
+                                                        "Seaside view",
+                                                        "Quiet floor",
+                                                        "Free cancellation",
+                                                        "Near elevator"
+                                                    ],
+                                                    "hotelId": "6924639c05a5fcd9196facd8",
+                                                    "rating": {
+                                                        "average": 0,
+                                                        "totalReviews": 0
+                                                    },
+                                                    "likes": 0,
+                                                    "status": "active",
+                                                    "createdAt": "2025-11-25T06:13:51.904Z",
+                                                    "updatedAt": "2025-12-12T15:05:17.965Z",
+                                                    "__v": 0,
+                                                    "discountPercent": 0
                                                 },
-                                                "likes": 0,
-                                                "status": "active",
-                                                "createdAt": "2025-11-25T06:13:51.904Z",
-                                                "updatedAt": "2025-12-12T15:05:17.965Z",
-                                                "__v": 0,
-                                                "discountPercent": 0
-                                            },
-                                            "roomId": {
-                                                "_id": "693c2f2d049f4684786c2948",
-                                                "roomNumber": "002",
-                                                "roomCode": "6LC5V9ZBAO",
-                                                "roomTypeId": "6925491fa1c56c4c638eadbc",
-                                                "hotelId": "6924639c05a5fcd9196facd8",
-                                                "floor": "8th Floor",
-                                                "isAvailable": true,
-                                                "status": "active",
-                                                "notes": "AC repair ongoing",
-                                                "createdAt": "2025-12-12T15:05:17.602Z",
-                                                "updatedAt": "2025-12-12T18:27:48.612Z",
+                                                "roomId": {
+                                                    "_id": "693c2f2d049f4684786c2948",
+                                                    "roomNumber": "002",
+                                                    "roomCode": "6LC5V9ZBAO",
+                                                    "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                                    "hotelId": "6924639c05a5fcd9196facd8",
+                                                    "floor": "8th Floor",
+                                                    "isAvailable": true,
+                                                    "status": "active",
+                                                    "notes": "AC repair ongoing",
+                                                    "createdAt": "2025-12-12T15:05:17.602Z",
+                                                    "updatedAt": "2025-12-12T18:27:48.612Z",
+                                                    "__v": 0
+                                                },
+                                                "hotelId": {
+                                                    "_id": "6924639c05a5fcd9196facd8",
+                                                    "name": "Charleson Luxury Hotel"
+                                                },
+                                                "guests": [
+                                                    {
+                                                        "firstName": "Peter",
+                                                        "lastName": "Griffin",
+                                                        "email": "calbertod@hieu.in",
+                                                        "_id": "693caa3c58c937e2215607c0"
+                                                    }
+                                                ],
+                                                "checkInDate": "2025-12-14T15:04:00.531Z",
+                                                "checkOutDate": "2025-12-16T15:04:00.531Z",
+                                                "numberOfGuests": 2,
+                                                "bookingType": "automatic",
+                                                "status": "pending",
+                                                "notes": "We are bringing a pet over",
+                                                "totalNights": 2,
+                                                "pricePerNight": 15000,
+                                                "amount": 30000,
+                                                "createdAt": "2025-12-12T23:50:20.612Z",
+                                                "updatedAt": "2025-12-12T23:50:20.612Z",
                                                 "__v": 0
-                                            },
-                                            "hotelId": {
-                                                "_id": "6924639c05a5fcd9196facd8",
-                                                "name": "Charleson Luxury Hotel"
-                                            },
-                                            "guests": [
-                                                {
-                                                    "firstName": "Peter",
-                                                    "lastName": "Griffin",
-                                                    "email": "calbertod@hieu.in",
-                                                    "_id": "693caa3c58c937e2215607c0"
-                                                }
-                                            ],
-                                            "checkInDate": "2025-12-14T15:04:00.531Z",
-                                            "checkOutDate": "2025-12-16T15:04:00.531Z",
-                                            "numberOfGuests": 2,
-                                            "bookingType": "automatic",
-                                            "status": "pending",
-                                            "notes": "We are bringing a pet over",
-                                            "totalNights": 2,
-                                            "pricePerNight": 15000,
-                                            "amount": 30000,
-                                            "createdAt": "2025-12-12T23:50:20.612Z",
-                                            "updatedAt": "2025-12-12T23:50:20.612Z",
-                                            "__v": 0
-                                        }
-                                    ]
+                                            }
+                                        ]
                                     }
                                 }
                             }
@@ -4093,6 +4097,317 @@
                     },
                     "404": {
                         "description": "Booking not found"
+                    }
+                }
+            }
+        },
+        "/payments/initialize": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Initialize a payment",
+                "description": "Create a payment record and get Flutterwave link (if method is flutterwave)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "method": "flutterwave",
+                                "roomBookingId": "64fe123abc456def7890",
+                                "metadata": {
+                                    "notes": "Room #12 payment"
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Payment initialized successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": true,
+                                    "data": {
+                                        "paymentId": "64123abc456def7890",
+                                        "transactionId": "FLW1234567890",
+                                        "link": "https://flutterwave.com/pay/xyz"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request / validation error",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Payment must reference either a room or service booking."
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Internal server error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/verify": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Verify a payment",
+                "description": "Check status of payment using reference",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "reference",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "CHARLESON-1678901234567"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment status returned",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": true,
+                                    "data": {
+                                        "_id": "64123abc456def7890",
+                                        "status": "successful",
+                                        "amount": 5000,
+                                        "paymentFor": "room-booking"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing reference",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Reference is required"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Internal server error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/webhook": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Flutterwave webhook",
+                "description": "Handles Flutterwave events. Protected by signature header.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "event": "charge.completed",
+                                "data": {
+                                    "tx_ref": "CHARLESON-1678901234567"
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Webhook processed",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "status": "success"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid signature",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "status": "error",
+                                    "message": "Invalid signature"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "status": "error",
+                                    "message": "Internal server error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Get all user payments",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 10
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list of payments",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": true,
+                                    "data": [
+                                        {
+                                            "_id": "64123abc456def7890",
+                                            "amount": 5000,
+                                            "status": "successful",
+                                            "paymentFor": "room-booking"
+                                        }
+                                    ],
+                                    "pagination": {
+                                        "page": 1,
+                                        "limit": 10,
+                                        "total": 25,
+                                        "totalPages": 3
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/{id}": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Get a single payment by ID",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "64123abc456def7890"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment details",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": true,
+                                    "data": {
+                                        "_id": "64123abc456def7890",
+                                        "amount": 5000,
+                                        "status": "successful",
+                                        "paymentFor": "room-booking"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Payment not found",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Payment not found"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "success": false,
+                                    "message": "Internal server error"
+                                }
+                            }
+                        }
                     }
                 }
             }

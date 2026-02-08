@@ -18,5 +18,8 @@ export interface IServiceBooking extends Document {
 
     amount?: number; // Total calculated amount for this booking
     status: "pending" | "confirmed" | "in-progress" | "completed" | "cancelled";
+
+    paymentStatus: "paid" | "not-paid" | "failed";
+
     notes?: string; // Extra info from user or admin
 }
