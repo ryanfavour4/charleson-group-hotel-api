@@ -1,5 +1,4 @@
 import { Schema, model } from "mongoose";
-import { IServiceBooking } from "#src/types/service-booking.model";
 import { IPayment } from "#src/types/payment.model";
 
 const paymentSchema = new Schema<IPayment>(
