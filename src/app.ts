@@ -31,6 +31,8 @@ const allowedOrigins = [
     "http://127.0.0.1:2025", // sometimes needed
     "http://localhost:2026", // frontend dev
     "http://127.0.0.1:2026", // sometimes needed
+    "http://localhost:2000", // backend dev
+    "http://127.0.0.1:2000", // sometimes backend
     "https://charleson-hotel-webapp-v2.vercel.app", // dev
     "https://charleson-group-hotel-api.onrender.com", // dev
     "https://charleson-hotel-webapp-v2.vercel.app", // prod
