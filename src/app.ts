@@ -117,25 +117,37 @@ app.use((req, res, next) => {
 
 // ! ERROR CATCH ALL MIDDLEWARE
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+// ! ERROR CATCH ALL MIDDLEWARE
+app.use((error: any, req: Request, res: Response, _next: NextFunction) => {
     console.error(`⛓️‍💥 Catch all error (${req.url}): `, error);
 
-    let errorMessage =
-        typeof error === "string" || error instanceof Error
-            ? error
-            : "An unknown error occurred";
     let statusCode = 500;
+    let errorMessage = "An unknown error occurred";
 
-    if (isHttpError(error)) {
-        statusCode = error.status;
-        errorMessage = `⛓️‍💥 Catch all error (${req.url}):, ${error} \n \n  error msg:${error.message}`;
+    // 1. Handle Mongoose CastError (Invalid ObjectIds)
+    if (error.name === "CastError") {
+        statusCode = 400;
+        errorMessage = `Invalid format for field "${error.path}": [${error.value}]. Expected a valid ObjectId.`;
     }
 
+    // 2. Handle http-errors (like your 404 fallback)
+    else if (isHttpError(error)) {
+        statusCode = error.status;
+        errorMessage = error.message;
+    }
+
+    // 3. Handle standard Errors
+    else if (error instanceof Error) {
+        errorMessage = error.message;
+    }
+
+    // Clean, readable response for the frontend
     res.status(statusCode).json({
         error: {
-            errorMessage: `${errorMessage} - ⛓️‍💥 Catch all error (${
-                req.url
-            }):, ${error} \n \n  error msg:${JSON.stringify(error)}`,
+            message: errorMessage,
+            type: error.name || "Error",
+            // Only show stack/raw details in dev mode
+            ...(isDevEnv() && { raw: error, stack: error.stack }),
         },
     });
 });
