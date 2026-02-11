@@ -151,7 +151,18 @@ export const createBooking: RequestHandler = async (req, res, next) => {
         }
 
         // -----------------------------
-        // STEP 6 — Save Booking
+        // STEP 6 — Calculate the amount of the total stay
+        // -----------------------------
+        const checkIn = new Date(checkInDate);
+        const checkOut = new Date(checkOutDate);
+        const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
+        const totalNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        const pricePerNight = roomType.basePrice;
+        const amount = pricePerNight * totalNights;
+
+        // -----------------------------
+        // STEP 7 — Save Booking
         // -----------------------------
         const booking = await Booking.create({
             userId: userId || undefined,
@@ -164,6 +175,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             checkOutDate,
             numberOfGuests,
             bookingType,
+            amount,
             notes,
         });
 

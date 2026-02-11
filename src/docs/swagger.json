@@ -3165,7 +3165,9 @@
                                 "type": "object",
                                 "example": {
                                     "userId": "6920a4c0c50b206261bc29b7",
+                                    "adminId": "6920a4c0c50b206261bc29b7",
                                     "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                    "roomId": "6925491fa1c56c4c638eadbc (optional only for admin)",
                                     "guests": [
                                         {
                                             "firstName": "Peter",
@@ -3177,7 +3179,7 @@
                                     "checkInDate": "2025-12-14T15:04:00.531Z",
                                     "checkOutDate": "2025-12-16T15:04:00.531Z",
                                     "numberOfGuests": 2,
-                                    "bookingType": "automatic",
+                                    "bookingType": "manual | automatic",
                                     "notes": "We are bringing a pet over"
                                 }
                             }
