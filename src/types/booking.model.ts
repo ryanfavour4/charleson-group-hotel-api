@@ -1,6 +1,15 @@
 import { Document } from "mongoose";
 import { Types } from "mongoose";
 
+export type bookingStatusEnum =
+    | "pending" // user has made reservation only, no payment or anything
+    | "confirmed" // user has paid for the booking and needs to come stay
+    | "checked-in" // user has clicked check-in to say he is logging in the hotel
+    | "checked-out" // user has finished and has checked out of the room or hotel
+    | "cancelled" // user or admin canceled for some reason
+    | "expired" // the booking date has passed the user never paid
+    | "no-show"; // the booking date has passed the user already paid (likely may ask for refund)
+
 export interface IBooking extends Document {
     userId: Types.ObjectId;
     adminId: Types.ObjectId;
@@ -26,12 +35,7 @@ export interface IBooking extends Document {
 
     bookingType: "manual" | "automatic";
 
-    status:
-        | "pending" // created but user not paid yet
-        | "confirmed" // paid and locked in
-        | "checked-in"
-        | "checked-out"
-        | "cancelled";
+    status: bookingStatusEnum;
 
     paymentStatus: "paid" | "not-paid" | "failed";
 

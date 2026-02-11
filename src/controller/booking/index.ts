@@ -91,6 +91,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             // Validate room availability for date range
             const overlapping = await Booking.findOne({
                 roomId: roomId,
+                status: { $in: ["pending", "confirmed", "checked-in"] },
                 $or: [
                     {
                         checkInDate: { $lt: checkOutDate },
@@ -129,6 +130,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             for (const room of rooms) {
                 const overlapping = await Booking.findOne({
                     roomId: room._id,
+                    status: { $in: ["pending", "confirmed", "checked-in"] },
                     $or: [
                         {
                             checkInDate: { $lt: checkOutDate },
@@ -359,6 +361,7 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             "checked-in",
             "checked-out",
             "cancelled",
+            "no-show",
         ];
 
         if (!validStatuses.includes(status)) {
@@ -370,12 +373,27 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             return res.status(404).json({ message: "Booking not found" });
         }
 
+        // 🚫 Prevent cancelling checked-out booking
+        if (booking.status === "checked-out") {
+            return res.status(400).json({
+                message: "Cannot modify a checked-out booking",
+            });
+        }
+
+        // 🚫 Prevent double cancel
+        if (booking.status === "cancelled") {
+            return res.status(400).json({
+                message: "Booking already cancelled",
+            });
+        }
+
         booking.status = status;
         await booking.save();
 
-        return res
-            .status(200)
-            .json({ message: "Booking status updated", booking });
+        return res.status(200).json({
+            message: "Booking status updated",
+            booking,
+        });
     } catch (error) {
         next(error);
     }

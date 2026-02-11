@@ -252,13 +252,14 @@ export const verifyPayment = async (req: Request, res: Response) => {
         // Update related booking if successful
         if (result.success) {
             if (payment.roomBookingId) {
-                await mongoose
-                    .model("Booking")
-                    .findByIdAndUpdate(
-                        payment.roomBookingId,
-                        { paymentStatus: "paid" },
-                        { session },
-                    );
+                await mongoose.model("Booking").findByIdAndUpdate(
+                    payment.roomBookingId,
+                    {
+                        paymentStatus: "paid",
+                        status: "confirmed",
+                    },
+                    { session },
+                );
             }
             if (payment.serviceBookingId) {
                 await mongoose

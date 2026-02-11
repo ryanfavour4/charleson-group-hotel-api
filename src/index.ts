@@ -6,6 +6,7 @@ import initSocket from "./socket";
 import { getEnv } from "./utils/env";
 import { connectToMongo } from "./configs/mongodb";
 import { scheduleCleanupUnverifiedUsers } from "./utils/cron-jobs";
+import { startBookingLifecycleJob } from "./jobs/booking";
 
 const PORT = getEnv("PORT");
 
@@ -39,6 +40,7 @@ async function bootstrap() {
         server.listen(PORT, () => {
             initSocket(io);
             scheduleCleanupUnverifiedUsers();
+            startBookingLifecycleJob();
             console.log(`Server is running on port http://localhost:${PORT}`);
         });
     } catch (err) {

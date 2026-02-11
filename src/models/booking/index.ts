@@ -58,6 +58,8 @@ const bookingSchema = new Schema<IBooking>(
                 "checked-in",
                 "checked-out",
                 "cancelled",
+                "expired",
+                "no-show",
             ],
             default: "pending",
         },
