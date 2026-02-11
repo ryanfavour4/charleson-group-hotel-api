@@ -29,6 +29,6 @@ export const startBookingLifecycleJob = () => {
             },
         );
 
-        console.log("Booking lifecycle job executed");
+        console.log("📑 Booking lifecycle job executed");
     });
 };
