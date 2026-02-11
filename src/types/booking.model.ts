@@ -39,5 +39,7 @@ export interface IBooking extends Document {
 
     paymentStatus: "paid" | "not-paid" | "failed" | "refunded";
 
+    phone?: string;
+
     notes?: string; // any extra remark from admin or user
 }

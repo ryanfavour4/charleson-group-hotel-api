@@ -70,6 +70,8 @@ const bookingSchema = new Schema<IBooking>(
             default: "not-paid",
         },
 
+        phone: { type: String },
+
         notes: { type: String },
     },
     { timestamps: true },

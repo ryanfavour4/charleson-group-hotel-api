@@ -20,6 +20,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             checkOutDate,
             numberOfGuests,
             bookingType,
+            phone,
             notes,
         } = req.body;
 
@@ -177,6 +178,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             checkOutDate,
             numberOfGuests,
             bookingType,
+            phone,
             amount,
             notes,
         });

@@ -39,6 +39,9 @@ export const createPaymentRecord: RequestHandler<
     ICreatePaymentRecordDTO,
     unknown
 > = async (req, res, next) => {
+    const session = await Payment.startSession();
+    session.startTransaction();
+
     try {
         const adminId = (req.admin as any)?._id;
 
@@ -51,7 +54,6 @@ export const createPaymentRecord: RequestHandler<
             metadata,
         } = req.body;
 
-        // Ensure payment points to either room or service only
         if (!!roomBookingId === !!serviceBookingId) {
             return res.status(400).json({
                 message:
@@ -59,50 +61,87 @@ export const createPaymentRecord: RequestHandler<
             });
         }
 
-        // Verify that the room booking id or the service booking id is a legit one from thr db
+        const hotel = await getOrCreateDefaultHotel();
+        const reference = `CHARLESON-${Date.now()}`;
+
+        // Validate booking existence
+        let booking: any = null;
+        let serviceBooking: any = null;
+
         if (roomBookingId) {
-            const booking = await Booking.findById(roomBookingId);
+            booking = await Booking.findById(roomBookingId).session(session);
             if (!booking) {
-                return res
-                    .status(404)
-                    .json({ message: "Room booking not found." });
+                throw new Error("Room booking not found.");
             }
         }
 
         if (serviceBookingId) {
-            const serviceBooking =
-                await ServiceBooking.findById(serviceBookingId);
+            serviceBooking =
+                await ServiceBooking.findById(serviceBookingId).session(
+                    session,
+                );
+
             if (!serviceBooking) {
-                return res
-                    .status(404)
-                    .json({ message: "Service booking not found." });
+                throw new Error("Service booking not found.");
             }
         }
 
-        const hotel = await getOrCreateDefaultHotel();
+        const payment = await Payment.create(
+            [
+                {
+                    hotelId: hotel._id,
+                    userId: undefined,
+                    adminId,
+                    paymentFor,
+                    roomBookingId,
+                    serviceBookingId,
+                    amount,
+                    method,
+                    reference,
+                    metadata,
+                    status: method === "cash" ? "successful" : "pending",
+                },
+            ],
+            { session },
+        );
 
-        const reference = `CHARLESON-${Date.now()}`;
+        // 🔥 UPDATE BOOKING IF CASH (SUCCESSFUL)
+        if (method === "cash") {
+            if (booking) {
+                booking.paymentStatus = "paid";
 
-        const payment = await Payment.create({
-            hotelId: hotel._id,
-            userId: undefined,
-            adminId: adminId,
-            paymentFor,
-            roomBookingId,
-            serviceBookingId,
-            amount,
-            method,
-            reference,
-            metadata,
-            status: method === "cash" ? "successful" : "pending",
+                // Only confirm if it was pending
+                if (booking.status === "pending") {
+                    booking.status = "confirmed";
+                }
+
+                await booking.save({ session });
+            }
+
+            if (serviceBooking) {
+                serviceBooking.paymentStatus = "paid";
+                await serviceBooking.save({ session });
+            }
+        }
+
+        await session.commitTransaction();
+
+        return res.status(201).json({
+            success: true,
+            data: payment[0],
         });
-
-        return res.status(201).json({ success: true, data: payment });
     } catch (err: any) {
+        await session.abortTransaction();
         console.error("createPaymentRecord error:", err);
-        return res.status(500).json({ success: false, message: err.message });
+        return res.status(500).json({
+            success: false,
+            message: err.message,
+        });
+    } finally {
+        session.endSession();
     }
 };
+
 
 /**
  * Initialize payment (calls Flutterwave if method is flutterwave)
