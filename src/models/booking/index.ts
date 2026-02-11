@@ -66,7 +66,7 @@ const bookingSchema = new Schema<IBooking>(
 
         paymentStatus: {
             type: String,
-            enum: ["paid", "not-paid", "failed"],
+            enum: ["paid", "not-paid", "failed", "refunded"],
             default: "not-paid",
         },
 
