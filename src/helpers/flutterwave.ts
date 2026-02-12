@@ -45,7 +45,7 @@ export const initFlutterwavePayment = async (
             tx_ref: payload.reference,
             amount: payload.amount,
             currency: payload.currency,
-            redirect_url: getEnv("FRONTEND_REDIRECT_URL") || "",
+            redirect_url: getEnv("CLIENT_BASEURL") || "",
             customer: {
                 email: payload.customer.email,
                 name: payload.customer.name,
