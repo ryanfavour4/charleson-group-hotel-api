@@ -2,7 +2,7 @@ import {
     initFlutterwavePayment,
     verifyFlutterwavePayment,
 } from "#src/helpers/flutterwave";
-import { Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 import Payment from "#src/models/payment";
 import Booking from "#src/models/booking";
 import ServiceBooking from "#src/models/service-booking";
@@ -73,6 +73,13 @@ export const createPaymentRecord: RequestHandler<
             if (!booking) {
                 throw new Error("Room booking not found.");
             }
+            if (booking.paymentStatus === "paid") {
+                return res
+                    .status(400)
+                    .json({
+                        message: "This booking has already been paid for.",
+                    });
+            }
         }
 
         if (serviceBookingId) {
@@ -83,6 +90,11 @@ export const createPaymentRecord: RequestHandler<
 
             if (!serviceBooking) {
                 throw new Error("Service booking not found.");
+            }
+            if (serviceBooking.paymentStatus === "paid") {
+                return res.status(400).json({
+                    message: "This service booking has already been paid for.",
+                });
             }
         }
 
@@ -141,7 +153,6 @@ export const createPaymentRecord: RequestHandler<
         session.endSession();
     }
 };
-
 
 /**
  * Initialize payment (calls Flutterwave if method is flutterwave)
@@ -401,5 +412,50 @@ export const getPaymentById = async (req: Request, res: Response) => {
     } catch (err: any) {
         console.error("getPaymentById error:", err);
         return res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+/**
+ * Get all payments
+ */
+export const getAllPayments = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
+    try {
+        let { page = 1, limit = 50 } = req.query;
+
+        const pageNum = Math.max(parseInt(page as string, 10), 1);
+        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [payments, total] = await Promise.all([
+            Payment.find()
+                .populate("userId")
+                .populate("adminId")
+                .populate("roomTypeId")
+                .populate("roomId")
+                .populate("hotelId")
+                .skip(skip)
+                .limit(limitNum)
+                .sort({ createdAt: -1 })
+                .lean(),
+            Payment.countDocuments(),
+        ]);
+
+        return res.status(200).json({
+            pagination: {
+                page: pageNum,
+                limit: limitNum,
+                totalDbRecord: total,
+                totalPages: Math.ceil(total / limitNum),
+            },
+            message: "Payments retrieved successfully",
+            payments,
+        });
+    } catch (err: any) {
+        console.error("getPaymentById error:", err);
+        next(err);
     }
 };

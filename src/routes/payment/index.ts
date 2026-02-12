@@ -1,6 +1,11 @@
 import { Router } from "express";
-import { requireAnyAuthRoleValidation } from "../../middleware/auth";
 import {
+    requireAdminAuthValidation,
+    requireAnyAuthRoleValidation,
+} from "../../middleware/auth";
+import {
+    createPaymentRecord,
+    getAllPayments,
     getMyPayments,
     getPaymentById,
     handleWebhook,
@@ -11,6 +16,8 @@ import {
 const router = Router();
 
 // Protected routes (require authentication)
+router.post("/create", requireAdminAuthValidation, createPaymentRecord);
+router.post("/all", requireAdminAuthValidation, getAllPayments);
 router.post("/initialize", requireAnyAuthRoleValidation, initializePayment);
 router.get("/verify", requireAnyAuthRoleValidation, verifyPayment);
 router.get("/:id", requireAnyAuthRoleValidation, getPaymentById);
