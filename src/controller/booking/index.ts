@@ -333,6 +333,10 @@ export const getBookingById: RequestHandler = async (req, res, next) => {
             .populate("roomTypeId")
             .populate("roomId")
             .populate("hotelId")
+            .populate({
+                path: "roomTypeId",
+                populate: [{ path: "videos" }, { path: "images" }],
+            })
             .lean();
 
         if (!booking) {
