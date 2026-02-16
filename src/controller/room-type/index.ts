@@ -209,12 +209,12 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         } = req.body;
 
         // --- Validate upload IDs ONLY if provided ---
-        const allIds = [...(images || []), ...(videos || [])];
+        const allIds: string[] = [...(images || []), ...(videos || [])];
 
         if (allIds.length > 0) {
             // validate objectId format
             const invalidIds = allIds.filter(
-                (id) => !mongoose.isValidObjectId(id)
+                (id) => !mongoose.isValidObjectId(id),
             );
             if (invalidIds.length > 0) {
                 return res.status(400).json({
@@ -227,7 +227,7 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             const existingUploads = await Upload.find({ _id: { $in: allIds } });
             const existingIds = existingUploads.map((u) => u.id.toString());
             const invalidUploads = allIds.filter(
-                (id) => !existingIds.includes(id)
+                (id) => !existingIds.includes(id),
             );
 
             if (invalidUploads.length > 0) {
