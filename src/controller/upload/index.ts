@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken";
-import { uploadBufferToCloudinary } from "#src/configs/cloudinary";
+import {
+    deleteFromCloudinary,
+    uploadBufferToCloudinary,
+} from "#src/configs/cloudinary";
 import Upload from "#src/models/upload";
 import { getEnv } from "#src/utils/env";
 import genId from "#src/utils/nanoid";
@@ -37,7 +40,7 @@ export const uploadFiles = async (req: Request, res: Response) => {
                 if (!whitelist.includes(f.mimetype)) {
                     return res.status(422).json({
                         message: `Invalid file type for ${type}. Allowed: ${whitelist.join(
-                            ", "
+                            ", ",
                         )}`,
                         file: f.originalname,
                         mimetype: f.mimetype,
@@ -136,6 +139,67 @@ export const getUploadedFilesById: RequestHandler = async (req, res, next) => {
             data: uploadData,
         });
     } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Deletes a file from both Cloudinary and the Database
+ * URL Params: :id (The MongoDB _id of the upload)
+ */
+export const deleteUploadedFile: RequestHandler = async (req, res, next) => {
+    const { id } = req.params;
+
+    // Determine who is making the request
+    const requesterId = (req.user as any)?._id || (req.admin as any)?._id;
+    const isAdminOrStaff = !!req.admin;
+
+    try {
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: "Invalid upload ID" });
+        }
+
+        const upload = await Upload.findById(id);
+
+        if (!upload) {
+            return res.status(404).json({ message: "File record not found" });
+        }
+
+        // --- Auth Check ---
+        // If not an admin/staff, they must be the owner to delete
+        if (
+            !isAdminOrStaff &&
+            upload.ownerId?.toString() !== requesterId?.toString()
+        ) {
+            return res.status(403).json({
+                message:
+                    "Unauthorized: You do not have permission to delete this file",
+            });
+        }
+
+        // --- Cloudinary Deletion ---
+        // We use the resourceType stored in the DB (image, video, etc.)
+        const cloudRes = await deleteFromCloudinary(
+            upload.publicId,
+            upload.resourceType as any,
+        );
+
+        if (cloudRes.result !== "ok" && cloudRes.result !== "not_found") {
+            return res.status(500).json({
+                message: "Cloud provider failed to delete asset",
+                details: cloudRes,
+            });
+        }
+
+        // --- DB Deletion ---
+        await Upload.findByIdAndDelete(id);
+
+        return res.status(200).json({
+            message: "File and record deleted successfully",
+            id,
+        });
+    } catch (error) {
+        console.error("deleteUploadedFile Error:", error);
         next(error);
     }
 };

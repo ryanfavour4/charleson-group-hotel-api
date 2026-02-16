@@ -22,7 +22,7 @@ export function uploadBufferToCloudinary(
         public_id,
         asset_id,
         resource_type = "auto",
-    }: TCloudinaryUploadOptions
+    }: TCloudinaryUploadOptions,
 ): Promise<UploadApiResponse> {
     const uploadOptionsSettings = {
         folder,
@@ -38,10 +38,19 @@ export function uploadBufferToCloudinary(
             (err, result) => {
                 if (err) return reject(err);
                 resolve(result as UploadApiResponse);
-            }
+            },
         );
 
         stream.end(buffer);
+    });
+}
+
+export async function deleteFromCloudinary(
+    publicId: string,
+    resourceType: "image" | "video" | "raw" | "auto" = "image",
+) {
+    return await cloudinary.uploader.destroy(publicId, {
+        resource_type: resourceType,
     });
 }
 

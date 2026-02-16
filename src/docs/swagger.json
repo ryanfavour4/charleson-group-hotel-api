@@ -1465,6 +1465,55 @@
                 }
             }
         },
+        "/upload/files/delete/{id}": {
+            "delete": {
+                "summary": "Delete an uploaded file",
+                "tags": [
+                    "Upload"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The unique ID of the upload record",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File and record deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "File and record deleted successfully",
+                                    "id": "692abcdef1234567890abcd"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid upload ID"
+                    },
+                    "403": {
+                        "description": "Unauthorized: You do not have permission to delete this file"
+                    },
+                    "404": {
+                        "description": "File record not found"
+                    },
+                    "500": {
+                        "description": "Server error or Cloud provider failure"
+                    }
+                }
+            }
+        },
         "/upload-transparent/image": {
             "post": {
                 "tags": [
