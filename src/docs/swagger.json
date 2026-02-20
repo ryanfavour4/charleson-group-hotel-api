@@ -2835,6 +2835,91 @@
                 }
             }
         },
+        "/room-types/delete/{id}": {
+            "delete": {
+                "tags": [
+                    "Room Types"
+                ],
+                "summary": "Delete a room type",
+                "description": "Deletes a room type. Only admins can perform this action. Deletion is blocked if the room type still has rooms assigned or active bookings (pending, confirmed, checked-in).",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "MongoDB ObjectId of the room type",
+                        "schema": {
+                            "type": "string",
+                            "example": "68f825c0dbfb70de8dba0982"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room type deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room type deleted successfully"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request (invalid ID, rooms exist, or active bookings exist)",
+                        "content": {
+                            "application/json": {
+                                "examples": {
+                                    "invalidId": {
+                                        "summary": "Invalid ID",
+                                        "value": {
+                                            "message": "Invalid room type ID"
+                                        }
+                                    },
+                                    "roomsExist": {
+                                        "summary": "Rooms still assigned",
+                                        "value": {
+                                            "message": "Cannot delete room type. Rooms are still assigned to this type."
+                                        }
+                                    },
+                                    "activeBookings": {
+                                        "summary": "Active bookings exist",
+                                        "value": {
+                                            "message": "Cannot delete room type. There are active bookings using this room type."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid token",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Unauthorized"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Room type not found",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Room type not found"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/rooms/create": {
             "post": {
                 "summary": "Create a room",

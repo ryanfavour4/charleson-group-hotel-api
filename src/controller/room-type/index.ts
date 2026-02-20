@@ -1,5 +1,7 @@
 import RoomTypes from "#src/models/room-type";
+import Room from "#src/models/room";
 import Upload from "#src/models/upload";
+import Booking from "#src/models/booking";
 import { RequestHandler } from "express";
 import mongoose, { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
@@ -283,6 +285,74 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         });
     } catch (error) {
         console.log("UPDATE ROOM TYPE ERROR:", error);
+        next(error);
+    }
+};
+
+// ----------------------
+// Delete Room Type
+// ----------------------
+export const deleteRoomType: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // -----------------------------
+        // Validate ID
+        // -----------------------------
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid room type ID",
+            });
+        }
+
+        // -----------------------------
+        // Check if room type exists
+        // -----------------------------
+        const roomType = await RoomTypes.findById(id);
+        if (!roomType) {
+            return res.status(404).json({
+                message: "Room type not found",
+            });
+        }
+
+        // -----------------------------
+        // Prevent delete if rooms exist
+        // -----------------------------
+        const existingRooms = await Room.exists({ roomTypeId: id });
+        if (existingRooms) {
+            return res.status(400).json({
+                message:
+                    "Cannot delete room type. Rooms are still assigned to this type. Delete the related rooms first",
+            });
+        }
+
+        // -----------------------------
+        // Prevent delete if bookings exist
+        // -----------------------------
+        // -----------------------------
+        // Prevent delete if ACTIVE bookings exist
+        // -----------------------------
+        const activeBookings = await Booking.exists({
+            roomTypeId: id,
+            status: { $in: ["pending", "confirmed", "checked-in"] },
+        });
+
+        if (activeBookings) {
+            return res.status(400).json({
+                message:
+                    "Cannot delete room type. There are active bookings using this room type.",
+            });
+        }
+
+        // -----------------------------
+        // Delete
+        // -----------------------------
+        await roomType.deleteOne();
+
+        return res.status(200).json({
+            message: "Room type deleted successfully",
+        });
+    } catch (error) {
         next(error);
     }
 };

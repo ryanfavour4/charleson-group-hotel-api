@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
     createRoomType,
+    deleteRoomType,
     getRoomTypeById,
     getRoomTypes,
     updateRoomType,
@@ -13,7 +14,7 @@ router.post(
     "/create",
     requireAdminAuthValidation,
     requireRole("admin", "staff"),
-    createRoomType
+    createRoomType,
 );
 
 router.get("/all", getRoomTypes);
@@ -24,7 +25,9 @@ router.put(
     "/update/:id",
     requireAdminAuthValidation,
     requireRole("admin", "staff"),
-    updateRoomType
+    updateRoomType,
 );
+
+router.delete("/delete/:id", requireAdminAuthValidation, deleteRoomType);
 
 export default router;
