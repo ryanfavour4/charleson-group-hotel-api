@@ -4,7 +4,7 @@ import { Schema, model } from "mongoose";
 
 const roomSchema = new Schema<IRoomDocument>(
     {
-        roomNumber: { type: String, required: true, unique: true }, // main human ID
+        roomNumber: { type: String, required: true }, // main human ID
         roomCode: { type: String }, // optional internal code or uid
         roomTypeId: {
             type: Schema.Types.ObjectId,
@@ -21,7 +21,7 @@ const roomSchema = new Schema<IRoomDocument>(
         },
         notes: { type: String },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 roomSchema.index({ hotelId: 1, roomNumber: 1 }, { unique: true });

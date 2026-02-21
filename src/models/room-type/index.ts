@@ -3,7 +3,7 @@ import { IRoomTypes } from "#src/types/room-type.model";
 
 const roomTypeSchema = new Schema<IRoomTypes>(
     {
-        name: { type: String, required: true, unique: true },
+        name: { type: String, required: true },
         description: { type: String },
         amenities: { type: [String], default: [] },
         bedType: { type: String, required: true },
@@ -14,7 +14,7 @@ const roomTypeSchema = new Schema<IRoomTypes>(
         discountPercent: { type: Number, default: 0 },
         basePrice: { type: Number, required: true },
         unitCount: { type: Number, min: 0, default: 0 },
-        totalRooms: { type: Number, required: true, min: 1 },
+        totalRooms: { type: Number, required: true, min: 0 },
         slug: { type: String, unique: true },
         maxGuests: { type: Number, required: true, min: 1 },
         isFeatured: { type: Boolean, default: false },
@@ -35,7 +35,7 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             default: "active",
         },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 // Optional: auto-generate slug from name if not provided
@@ -45,5 +45,7 @@ roomTypeSchema.pre("save", function (next) {
     }
     next();
 });
+
+roomTypeSchema.index({ hotelId: 1, name: 1 }, { unique: true });
 
 export default model<IRoomTypes>("RoomType", roomTypeSchema);
