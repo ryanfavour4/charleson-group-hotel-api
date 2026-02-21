@@ -1,10 +1,18 @@
 import { Router } from "express";
-import { requireAnyAuthRoleValidation } from "#src/middleware/auth";
+import {
+    requireAdminAuthValidation,
+    requireAnyAuthRoleValidation,
+    requireRole,
+} from "#src/middleware/auth";
 import {
     createBooking,
+    deleteBooking,
     getAllBookings,
     getAllBookingsByUser,
     getBookingById,
+    getDeletedBookings,
+    hardDeleteBooking,
+    restoreBooking,
     updateBookingStatus,
 } from "#src/controller/booking";
 
@@ -17,7 +25,7 @@ router.get("/all", requireAnyAuthRoleValidation, getAllBookings);
 router.get(
     "/user-bookings/:userId",
     requireAnyAuthRoleValidation,
-    getAllBookingsByUser
+    getAllBookingsByUser,
 );
 
 router.get("/:id", requireAnyAuthRoleValidation, getBookingById);
@@ -25,7 +33,35 @@ router.get("/:id", requireAnyAuthRoleValidation, getBookingById);
 router.put(
     "/update/:id/status",
     requireAnyAuthRoleValidation,
-    updateBookingStatus
+    updateBookingStatus,
+);
+
+router.delete(
+    "/delete/:id",
+    requireAdminAuthValidation,
+    requireRole("admin"),
+    deleteBooking,
+);
+
+router.delete(
+    "/destroy/:id",
+    requireAdminAuthValidation,
+    requireRole("admin"),
+    hardDeleteBooking,
+);
+
+router.put(
+    "/delete/restore/:id",
+    requireAdminAuthValidation,
+    requireRole("admin"),
+    restoreBooking,
+);
+
+router.get(
+    "/trash",
+    requireAdminAuthValidation,
+    requireRole("admin"),
+    getDeletedBookings,
 );
 
 export default router;

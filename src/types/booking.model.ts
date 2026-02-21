@@ -42,4 +42,6 @@ export interface IBooking extends Document {
     phone?: string;
 
     notes?: string; // any extra remark from admin or user
+
+    isDeleted: boolean;
 }

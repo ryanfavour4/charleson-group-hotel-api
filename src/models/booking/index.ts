@@ -1,5 +1,5 @@
 import { IBooking } from "#src/types/booking.model";
-import { Schema, model } from "mongoose";
+import { Query, Schema, model } from "mongoose";
 import RoomType from "../room-type";
 
 const bookingSchema = new Schema<IBooking>(
@@ -73,6 +73,8 @@ const bookingSchema = new Schema<IBooking>(
         phone: { type: String },
 
         notes: { type: String },
+
+        isDeleted: { type: Boolean, default: false },
     },
     { timestamps: true },
 );
@@ -119,6 +121,16 @@ bookingSchema.pre("validate", function (next) {
     if (!this.userId && !this.adminId) {
         return next(new Error("Either userId or adminId must be provided"));
     }
+    next();
+});
+
+// In booking.model.ts
+bookingSchema.pre(/^find/, function (this: Query<any, any>, next) {
+    if (this.getOptions().includeDeleted) {
+        return next();
+    }
+
+    this.where({ isDeleted: { $ne: true } });
     next();
 });
 

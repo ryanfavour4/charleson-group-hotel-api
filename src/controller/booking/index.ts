@@ -405,3 +405,115 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+// ----------------------
+// Soft Delete Booking
+// ----------------------
+export const deleteBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Validate ID
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID" });
+        }
+
+        // 2. Find and update 'isDeleted' to true
+        const booking = await Booking.findByIdAndUpdate(
+            id,
+            { isDeleted: true },
+            { new: true }, // Returns the updated document
+        );
+
+        if (!booking) {
+            return res.status(404).json({ message: "Booking not found" });
+        }
+
+        return res.status(200).json({
+            message: "Booking moved to trash successfully",
+            id,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Get All Soft-Deleted Bookings (Trash)
+// ----------------------
+export const getDeletedBookings: RequestHandler = async (req, res, next) => {
+    try {
+        let { page = 1, limit = 50 } = req.query;
+        const skip = (Number(page) - 1) * Number(limit);
+
+        const bookings = await Booking.find({ isDeleted: true })
+            .setOptions({ includeDeleted: true }) // 👈 Bypasses the global filter
+            .populate("userId roomTypeId roomId")
+            .skip(skip)
+            .limit(Number(limit))
+            .sort({ updatedAt: -1 }) // Sorted by most recently deleted
+            .lean();
+
+        return res.status(200).json({
+            message: "Trash retrieved successfully",
+            count: bookings.length,
+            bookings,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Restore a Deleted Booking
+// ----------------------
+export const restoreBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const booking = await Booking.findOneAndUpdate(
+            { _id: id, isDeleted: true },
+            { isDeleted: false },
+            { new: true, includeDeleted: true }, // 👈 Must includeDeleted to find it!
+        ).setOptions({ includeDeleted: true });
+
+        if (!booking) {
+            return res
+                .status(404)
+                .json({ message: "Deleted booking not found" });
+        }
+
+        return res.status(200).json({
+            message: "Booking restored successfully",
+            booking,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Permanently Delete (Hard Delete)
+// ----------------------
+export const hardDeleteBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const booking = await Booking.findOneAndDelete({
+            _id: id,
+            isDeleted: true,
+        }).setOptions({ includeDeleted: true });
+
+        if (!booking) {
+            return res
+                .status(404)
+                .json({ message: "Booking not found in trash" });
+        }
+
+        return res
+            .status(200)
+            .json({ message: "Booking permanently destroyed" });
+    } catch (error) {
+        next(error);
+    }
+};

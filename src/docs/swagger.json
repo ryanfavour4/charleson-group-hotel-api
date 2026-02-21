@@ -3811,6 +3811,156 @@
                 }
             }
         },
+        "/bookings/delete/{id}": {
+            "delete": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "Soft delete booking",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking moved to trash"
+                    },
+                    "404": {
+                        "description": "Booking not found"
+                    }
+                }
+            }
+        },
+        "/bookings/trash": {
+            "get": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "Get deleted bookings",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Trash bookings retrieved"
+                    }
+                }
+            }
+        },
+        "/bookings/restore/{id}": {
+            "put": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "Restore deleted booking",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking restored"
+                    },
+                    "404": {
+                        "description": "Deleted booking not found"
+                    }
+                }
+            }
+        },
+        "/bookings/destroy/{id}": {
+            "delete": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "Permanently delete a booking from trash",
+                "description": "Deletes a booking permanently. Booking must already be soft-deleted (in trash).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "Booking ID",
+                        "schema": {
+                            "type": "string",
+                            "example": "65f1a2b3c4d5e6f789012345"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking permanently destroyed",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Booking permanently destroyed"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Booking not found in trash",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Booking not found in trash"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
         "/services/create": {
             "post": {
                 "tags": [
