@@ -74,11 +74,9 @@ export const createPaymentRecord: RequestHandler<
                 throw new Error("Room booking not found.");
             }
             if (booking.paymentStatus === "paid") {
-                return res
-                    .status(400)
-                    .json({
-                        message: "This booking has already been paid for.",
-                    });
+                return res.status(400).json({
+                    message: "This booking has already been paid for.",
+                });
             }
         }
 
@@ -172,13 +170,13 @@ export const initializePayment: RequestHandler<
         const { method, roomBookingId, serviceBookingId, metadata } = req.body;
 
         // Prevent multiple pending payments for same booking
-        const existingPayment = await Payment.findOne({
-            $or: [{ roomBookingId }, { serviceBookingId }],
-            status: "pending",
-        });
-        if (existingPayment) {
-            throw new Error("Pending payment already exists for this booking");
-        }
+        // const existingPayment = await Payment.findOne({
+        //     $or: [{ roomBookingId }, { serviceBookingId }],
+        //     status: "pending",
+        // });
+        // if (existingPayment) {
+        //     throw new Error("Pending payment already exists for this booking");
+        // }
 
         const hotel = await getOrCreateDefaultHotel();
         const reference = `CHARLESON-${Date.now()}`;
