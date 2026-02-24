@@ -335,6 +335,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
  * Handle Flutterwave webhook
  */
 export const handleWebhook = async (req: Request, res: Response) => {
+    console.log("HITS WEB HOOK");
     try {
         const signature = req.headers["verif-hash"] as string;
         const secret = getEnv("FLUTTERWAVE_WEBHOOK_SECRET_HASH");
