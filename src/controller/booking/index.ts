@@ -299,7 +299,8 @@ export const getAllBookingsByUser: RequestHandler = async (req, res, next) => {
                 .limit(limitNum)
                 .sort({ createdAt: -1 })
                 .lean(),
-            Booking.countDocuments(),
+            // Pass 'query' here so it only counts this user's bookings
+            Booking.countDocuments(query),
         ]);
 
         return res.status(200).json({
