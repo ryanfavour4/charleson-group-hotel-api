@@ -61,6 +61,10 @@
             "description": ""
         },
         {
+            "name": "Reviews",
+            "description": ""
+        },
+        {
             "name": "END-OF-ROUTES",
             "description": ""
         }
@@ -4694,6 +4698,209 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/reviews/create": {
+            "post": {
+                "summary": "Create a review",
+                "tags": [
+                    "Review"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                "serviceId": "692abcdef1234567890abcf",
+                                "rating": 5,
+                                "comment": "Amazing experience, the room was exactly as described!"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Review created successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Review created successfully",
+                                    "review": {
+                                        "userId": "69191ff327cb747014794c2b",
+                                        "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                        "serviceId": "692abcdef1234567890abcf",
+                                        "rating": 5,
+                                        "comment": "Amazing experience, the room was exactly as described!",
+                                        "isDeleted": false,
+                                        "_id": "703abcdef1234567890abce",
+                                        "createdAt": "2026-03-06T12:00:00.000Z",
+                                        "updatedAt": "2026-03-06T12:00:00.000Z",
+                                        "__v": 0
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request (e.g., Rating must be between 1 and 5)"
+                    },
+                    "401": {
+                        "description": "Unauthorized. User must be logged in."
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/reviews": {
+            "get": {
+                "summary": "Get all reviews",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number for pagination",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "roomTypeId",
+                        "in": "query",
+                        "description": "Filter reviews by Room Type ID",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "serviceId",
+                        "in": "query",
+                        "description": "Filter reviews by Service ID",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "in": "query",
+                        "description": "Filter reviews by User ID",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reviews retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "pagination": {
+                                        "page": 1,
+                                        "limit": 50,
+                                        "totalDbRecord": 150,
+                                        "totalPages": 3
+                                    },
+                                    "message": "Reviews retrieved successfully",
+                                    "reviews": [
+                                        {
+                                            "_id": "703abcdef1234567890abce",
+                                            "userId": {
+                                                "_id": "69191ff327cb747014794c2b",
+                                                "firstName": "John",
+                                                "lastName": "Doe",
+                                                "email": "john.doe@example.com",
+                                                "avatar": "https://example.com/avatar.jpg"
+                                            },
+                                            "roomTypeId": "6925491fa1c56c4c638eadbc",
+                                            "rating": 5,
+                                            "comment": "Amazing experience, the room was exactly as described!",
+                                            "isDeleted": false,
+                                            "createdAt": "2026-03-06T12:00:00.000Z",
+                                            "updatedAt": "2026-03-06T12:00:00.000Z",
+                                            "__v": 0
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/reviews/{id}": {
+            "delete": {
+                "summary": "Delete review by ID",
+                "tags": [
+                    "Review"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Review deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Review deleted successfully"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid review ID"
+                    },
+                    "403": {
+                        "description": "You are not authorized to delete this review."
+                    },
+                    "404": {
+                        "description": "Review not found"
+                    },
+                    "500": {
+                        "description": "Server error"
                     }
                 }
             }
