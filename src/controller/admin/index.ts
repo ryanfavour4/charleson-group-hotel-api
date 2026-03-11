@@ -138,3 +138,41 @@ export const getAdminUserMe: RequestHandler = async (req: Request, res) => {
         admin: req.admin,
     });
 };
+
+export const getAllAdmins: RequestHandler = async (req, res, next) => {
+    try {
+        let { page = 1, limit = 50 } = req.query;
+
+        const pageNum = Number(page);
+        const limitNum = Number(limit);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [admins, totalDbRecord] = await Promise.all([
+            Admin.find({})
+                .select("-password") // never return password
+                .populate({
+                    path: "addedBy",
+                    select: "fullName role userId _id",
+                })
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limitNum)
+                .lean(),
+
+            Admin.countDocuments(),
+        ]);
+
+        return res.status(200).json({
+            message: "Admins retrieved successfully",
+            pagination: {
+                page: pageNum,
+                limit: limitNum,
+                totalDbRecord,
+                totalPages: Math.ceil(totalDbRecord / limitNum),
+            },
+            admins,
+        });
+    } catch (error) {
+        next(error);
+    }
+};

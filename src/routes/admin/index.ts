@@ -4,6 +4,7 @@ import {
     createFirstAdmin,
     createNewAdmin,
     getAdminUserMe,
+    getAllAdmins,
     loginAdmin,
 } from "#src/controller/admin";
 
@@ -18,8 +19,9 @@ router.post(
     "/create-admin",
     requireAdminAuthValidation,
     requireRole("admin"),
-    createNewAdmin
+    createNewAdmin,
 );
 router.get("/me", requireAdminAuthValidation, getAdminUserMe);
+router.get("/all", requireAdminAuthValidation, getAllAdmins);
 
 export default router;

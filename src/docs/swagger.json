@@ -1863,6 +1863,78 @@
                 }
             }
         },
+        "/admin/auth/all": {
+            "get": {
+                "summary": "Get all admins",
+                "tags": [
+                    "Admin"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (default 1)"
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of admins per page (default 50)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Admins retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Admins retrieved successfully",
+                                    "pagination": {
+                                        "page": 1,
+                                        "limit": 50,
+                                        "totalDbRecord": 2,
+                                        "totalPages": 1
+                                    },
+                                    "admins": [
+                                        {
+                                            "_id": "6920a4c0c50b206261bc29b7",
+                                            "fullName": "Charles Albert",
+                                            "email": "charles@example.com",
+                                            "userId": "ADM4F6G9",
+                                            "role": "admin",
+                                            "emailVerified": true,
+                                            "addedBy": {
+                                                "_id": "6920a4c0c50b206261bc29b7",
+                                                "fullName": "Charles Albert",
+                                                "role": "super-admin",
+                                                "userId": "ADM001"
+                                            },
+                                            "createdAt": "2025-11-01T10:22:00.000Z"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
         "/users/all": {
             "get": {
                 "tags": [
