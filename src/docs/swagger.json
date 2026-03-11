@@ -1935,6 +1935,67 @@
                 }
             }
         },
+        "/admin/auth/update/{id}": {
+            "put": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Update admin",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "fullName": "Charles Albert",
+                                "email": "charles@hotel.com",
+                                "role": "staff",
+                                "avatar": "6924572cec30f3351262973e"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Admin updated successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Admin updated successfully",
+                                    "admin": {
+                                        "_id": "6920a4c0c50b206261bc29b7",
+                                        "fullName": "Charles Albert",
+                                        "email": "charles@hotel.com",
+                                        "role": "staff",
+                                        "avatar": "6924572cec30f3351262973e"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Admin not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        },
         "/users/all": {
             "get": {
                 "tags": [

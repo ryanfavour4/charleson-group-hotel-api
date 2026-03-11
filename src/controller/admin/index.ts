@@ -133,6 +133,38 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
     }
 };
 
+export const updateAdmin: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { fullName, email, role, avatar } = req.body;
+
+        const admin = await Admin.findById(id);
+
+        if (!admin) {
+            return res.status(404).json({
+                message: "Admin not found",
+            });
+        }
+
+        if (fullName) admin.fullName = fullName;
+        if (email) admin.email = email;
+        if (role) admin.role = role;
+        if (avatar) admin.avatar = avatar;
+
+        await admin.save();
+
+        const safeAdmin = admin.toObject();
+        delete safeAdmin.password;
+
+        return res.status(200).json({
+            message: "Admin updated successfully",
+            admin: safeAdmin,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getAdminUserMe: RequestHandler = async (req: Request, res) => {
     return res.status(200).json({
         admin: req.admin,
