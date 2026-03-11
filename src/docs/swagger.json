@@ -1996,6 +1996,65 @@
                 }
             }
         },
+        "/admin/auth/{id}": {
+            "get": {
+                "summary": "Get admin/staff by ID",
+                "tags": [
+                    "Admin"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Admin ID"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Admin retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Admin retrieved successfully",
+                                    "admin": {
+                                        "_id": "6920a4c0c50b206261bc29b7",
+                                        "fullName": "Charles Albert",
+                                        "email": "charles@example.com",
+                                        "role": "staff",
+                                        "userId": "ADM102",
+                                        "avatar": {
+                                            "_id": "6924572cec30f3351262973e",
+                                            "url": "https://cdn.site.com/uploads/avatar.jpg"
+                                        },
+                                        "addedBy": {
+                                            "_id": "69191ff327cb747014794c2b",
+                                            "fullName": "Super Admin",
+                                            "role": "admin"
+                                        },
+                                        "createdAt": "2025-11-01T10:22:00.000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Admin not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        },
         "/users/all": {
             "get": {
                 "tags": [

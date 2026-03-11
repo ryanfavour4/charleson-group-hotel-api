@@ -3,6 +3,7 @@ import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
     createFirstAdmin,
     createNewAdmin,
+    getAdminById,
     getAdminUserMe,
     getAllAdmins,
     loginAdmin,
@@ -23,5 +24,6 @@ router.post(
 );
 router.get("/me", requireAdminAuthValidation, getAdminUserMe);
 router.get("/all", requireAdminAuthValidation, getAllAdmins);
+router.get("/:id", requireAdminAuthValidation, getAdminById);
 
 export default router;
