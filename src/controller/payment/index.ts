@@ -299,24 +299,37 @@ export const verifyPayment = async (req: Request, res: Response) => {
 
         // Update related booking if successful
         if (result.success) {
+            payment.status = "successful";
+            payment.paidAt = new Date();
+            await payment.save({ session });
+
+            // 1. Use the imported models directly instead of mongoose.model()
+            // 2. Wrap in a check to ensure IDs exist
             if (payment.roomBookingId) {
-                await mongoose.model("Booking").findByIdAndUpdate(
+                const updatedBooking = await Booking.findByIdAndUpdate(
                     payment.roomBookingId,
                     {
-                        paymentStatus: "paid",
-                        status: "confirmed",
+                        $set: {
+                            paymentStatus: "paid",
+                            status: "confirmed",
+                        },
                     },
+                    { session, new: true }, // 'new: true' helps verify the update worked
+                );
+
+                if (!updatedBooking) {
+                    console.error(
+                        `Booking ${payment.roomBookingId} not found during verification`,
+                    );
+                }
+            }
+
+            if (payment.serviceBookingId) {
+                await ServiceBooking.findByIdAndUpdate(
+                    payment.serviceBookingId,
+                    { $set: { paymentStatus: "paid" } },
                     { session },
                 );
-            }
-            if (payment.serviceBookingId) {
-                await mongoose
-                    .model("ServiceBooking")
-                    .findByIdAndUpdate(
-                        payment.serviceBookingId,
-                        { paymentStatus: "paid" },
-                        { session },
-                    );
             }
         }
 
