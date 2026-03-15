@@ -8,7 +8,8 @@ export type bookingStatusEnum =
     | "checked-out" // user has finished and has checked out of the room or hotel
     | "cancelled" // user or admin canceled for some reason
     | "expired" // the booking date has passed the user never paid
-    | "no-show"; // the booking date has passed the user already paid (likely may ask for refund)
+    | "no-show" // the booking date has passed the user already paid (likely may ask for refund)
+    | "hold"; //  Hold expires after 24 hours After 24 hours → auto cancel
 
 export interface IBooking extends Document {
     userId: Types.ObjectId;

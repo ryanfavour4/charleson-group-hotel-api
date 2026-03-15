@@ -1,6 +1,6 @@
 # File Tree: charleson-group-hotel-api
 
-**Generated:** 3/5/2026, 11:55:06 PM
+**Generated:** 3/15/2026, 9:53:58 PM
 **Root Path:** `c:\Users\ryanf\Downloads\code\charleson-group-hotel-api`
 
 ```
@@ -21,6 +21,8 @@
 │   │   ├── 📁 hotel
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 payment
+│   │   │   └── 📄 index.ts
+│   │   ├── 📁 review
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 room
 │   │   │   └── 📄 index.ts
@@ -60,6 +62,8 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 payment
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 review
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 room
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 room-type
@@ -81,6 +85,8 @@
 │   │   ├── 📁 booking
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 payment
+│   │   │   └── 📄 index.ts
+│   │   ├── 📁 review
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 room
 │   │   │   └── 📄 index.ts
@@ -110,6 +116,7 @@
 │   │   ├── 📄 hotel.model.ts
 │   │   ├── 📄 lost-found-items.model.ts
 │   │   ├── 📄 payment.model.ts
+│   │   ├── 📄 review.model.ts
 │   │   ├── 📄 room-type.model.ts
 │   │   ├── 📄 room.model.ts
 │   │   ├── 📄 service-booking.model.ts
@@ -137,6 +144,7 @@
 ├── 📝 README.md
 ├── ⚙️ client_secret_114375770679-4nnisu2smj00m57lfekv0lve59mig4j1.apps.googleusercontent.com.json
 ├── 📄 eslint.config.mjs
+├── 📝 folder-structure.md
 ├── ⚙️ package.json
 ├── ⚙️ render.yaml
 ├── ⚙️ tsconfig.json

@@ -369,7 +369,9 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             "checked-in",
             "checked-out",
             "cancelled",
+            "expired",
             "no-show",
+            "hold",
         ];
 
         if (!validStatuses.includes(status)) {

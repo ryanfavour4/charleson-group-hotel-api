@@ -32,3 +32,20 @@ export const startBookingLifecycleJob = () => {
         console.log("📑 Booking lifecycle job executed");
     });
 };
+
+export const cancelExpiredHolds = async () => {
+    const now = new Date();
+
+    await Booking.updateMany(
+        {
+            status: "hold",
+            createdAt: { $lt: now },
+        },
+        {
+            status: "cancelled",
+        },
+    );
+
+    console.log("🫸🏾Hold bookings canceled");
+};
+cron.schedule("0 * * * *", cancelExpiredHolds);

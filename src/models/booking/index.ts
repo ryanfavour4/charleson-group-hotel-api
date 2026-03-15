@@ -60,6 +60,7 @@ const bookingSchema = new Schema<IBooking>(
                 "cancelled",
                 "expired",
                 "no-show",
+                "hold",
             ],
             default: "pending",
         },

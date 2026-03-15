@@ -21,7 +21,7 @@ router.post("/login", loginAdmin);
 router.post(
     "/create-admin",
     requireAdminAuthValidation,
-    requireRole("admin"),
+    requireRole("admin", "super admin"),
     createNewAdmin,
 );
 router.get("/me", requireAdminAuthValidation, getAdminUserMe);
