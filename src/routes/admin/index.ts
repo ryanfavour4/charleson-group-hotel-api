@@ -3,10 +3,12 @@ import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
     createFirstAdmin,
     createNewAdmin,
+    deleteAdmin,
     getAdminById,
     getAdminUserMe,
     getAllAdmins,
     loginAdmin,
+    updateAdmin,
 } from "#src/controller/admin";
 
 const router = Router();
@@ -25,5 +27,7 @@ router.post(
 router.get("/me", requireAdminAuthValidation, getAdminUserMe);
 router.get("/all", requireAdminAuthValidation, getAllAdmins);
 router.get("/:id", requireAdminAuthValidation, getAdminById);
+router.put("/update/:id", requireAdminAuthValidation, updateAdmin);
+router.delete("/delete/:id", deleteAdmin);
 
 export default router;

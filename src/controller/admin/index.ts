@@ -186,6 +186,9 @@ export const getAllAdmins: RequestHandler = async (req, res, next) => {
                     path: "addedBy",
                     select: "fullName role userId _id",
                 })
+                .populate({
+                    path: "avatar",
+                })
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limitNum)
@@ -234,6 +237,37 @@ export const getAdminById: RequestHandler = async (req, res, next) => {
         return res.status(200).json({
             message: "Admin retrieved successfully",
             admin,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteAdmin: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const currentAdminId = req.admin?.id; // Assuming your middleware attaches 'admin' to the request
+
+        // 1. Prevent self-deletion (Safety check)
+        if (id === currentAdminId) {
+            return res.status(403).json({
+                message:
+                    "You cannot delete your own account. Please contact a Super Admin.",
+            });
+        }
+
+        // 2. Find and delete
+        const adminToDelete = await Admin.findByIdAndDelete(id);
+
+        if (!adminToDelete) {
+            return res.status(404).json({
+                message: "Admin not found",
+            });
+        }
+
+        return res.status(200).json({
+            message: "Admin deleted successfully",
+            deletedId: id,
         });
     } catch (error) {
         next(error);

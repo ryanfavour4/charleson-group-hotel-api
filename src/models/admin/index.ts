@@ -15,7 +15,10 @@ const adminSchema = new Schema<IAdminDocument>(
         userId: { type: String, required: true, unique: true },
         password: { type: String, select: false },
         fullName: { type: String, required: true },
-        avatar: { type: String },
+        avatar: {
+            type: Schema.Types.ObjectId,
+            ref: "Upload",
+        },
         country: { type: String },
         emailVerified: { type: Boolean, default: false },
         phone: { type: String },
@@ -40,7 +43,7 @@ const adminSchema = new Schema<IAdminDocument>(
             default: "staff", // default role
         },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 // Hash password before saving

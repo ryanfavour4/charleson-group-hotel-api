@@ -1,11 +1,11 @@
-import { Document } from "mongoose";
+import { Document, Types } from "mongoose";
 
 export interface IAdmin extends Document {
     email: string;
     userId: string;
     password?: string;
     fullName: string;
-    avatar?: string;
+    avatar?: Types.ObjectId;
     country?: string;
     emailVerified: boolean;
     phone: string;
