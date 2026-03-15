@@ -10,6 +10,12 @@ export interface IRoomTypes extends Document {
     videos?: string[];
     discountPercent: number; // 1 -100  e.g. 10 means 10%
     basePrice: number; // 55643
+
+    breakfastPrice: number;
+    dinnerPrice: number;
+    allInclusivePrice: number;
+    airportPickupPrice: number;
+
     unitCount: number; // number of rooms tied with the room type e.g 5 but changes when each room is booked
     totalRooms: number; // number of rooms tied with the room type e.g 5 never changes even when room is booked only when rooms are added or deleted
     slug?: string; // appending of the name with hyphenated format e.g (twin-bed-deluxe)
@@ -25,6 +31,7 @@ export interface IRoomTypes extends Document {
     likes: number;
     // Note: list of users who liked it belongs to a separate model: RoomTypeLike
     addedBy?: string; // reference to Admin
+
     status: "active" | "inactive"; // room type availability
     // _id: string;
     // createdAt: Date;
