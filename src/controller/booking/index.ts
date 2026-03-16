@@ -379,21 +379,33 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
         }
 
         const booking = await Booking.findById(id);
+
         if (!booking) {
             return res.status(404).json({ message: "Booking not found" });
         }
 
-        // 🚫 Prevent cancelling checked-out booking
-        if (booking.status === "checked-out") {
+        if (booking.status === status) {
             return res.status(400).json({
-                message: "Cannot modify a checked-out booking",
+                message: `Booking is already ${status}`,
             });
         }
 
-        // 🚫 Prevent double cancel
-        if (booking.status === "cancelled") {
+        const allowedTransitions: Record<string, string[]> = {
+            pending: ["hold", "cancelled"],
+            hold: ["confirmed", "cancelled", "expired"],
+            confirmed: ["checked-in", "cancelled", "no-show"],
+            "checked-in": ["checked-out"],
+            "checked-out": [],
+            cancelled: [],
+            expired: [],
+            "no-show": [],
+        };
+
+        const allowedNext = allowedTransitions[booking.status] || [];
+
+        if (!allowedNext.includes(status)) {
             return res.status(400).json({
-                message: "Booking already cancelled",
+                message: `Cannot change booking from ${booking.status} to ${status}`,
             });
         }
 

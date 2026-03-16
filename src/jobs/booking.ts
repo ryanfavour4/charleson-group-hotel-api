@@ -36,16 +36,18 @@ export const startBookingLifecycleJob = () => {
 export const cancelExpiredHolds = async () => {
     const now = new Date();
 
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
     await Booking.updateMany(
         {
             status: "hold",
-            createdAt: { $lt: now },
+            createdAt: { $lt: twentyFourHoursAgo },
         },
         {
             status: "cancelled",
         },
     );
 
-    console.log("🫸🏾Hold bookings canceled");
+    console.log("🫸 Expired hold bookings cancelled");
 };
 cron.schedule("0 * * * *", cancelExpiredHolds);
