@@ -17,6 +17,10 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             images = [],
             videos = [],
             basePrice,
+            breakfastPrice,
+            dinnerPrice,
+            allInclusivePrice,
+            airportPickupPrice,
             totalRooms,
             maxGuests,
             tags = [],
@@ -85,12 +89,16 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             images,
             videos,
             basePrice,
+            breakfastPrice,
+            dinnerPrice,
+            allInclusivePrice,
+            airportPickupPrice,
             totalRooms,
             maxGuests,
             tags,
-            hotel: hotel._id,
+            hotelId: hotel._id,
             addedBy: req.admin?._id, // admin middleware
-            slug: name.toLowerCase().replace(/\s+/g, "-"),
+            slug,
         });
 
         const populated = await roomType.populate([
@@ -202,6 +210,10 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             images,
             videos,
             basePrice,
+            breakfastPrice,
+            dinnerPrice,
+            allInclusivePrice,
+            airportPickupPrice,
             totalRooms,
             discountPercent,
             maxGuests,
@@ -251,6 +263,14 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         if (roomSize) roomType.roomSize = roomSize;
         if (discountPercent) roomType.discountPercent = discountPercent;
         if (basePrice !== undefined) roomType.basePrice = basePrice;
+        if (breakfastPrice !== undefined)
+            roomType.breakfastPrice = breakfastPrice;
+        if (dinnerPrice !== undefined) roomType.dinnerPrice = dinnerPrice;
+        if (allInclusivePrice !== undefined)
+            roomType.allInclusivePrice = allInclusivePrice;
+        if (airportPickupPrice !== undefined)
+            roomType.airportPickupPrice = airportPickupPrice;
+
         if (totalRooms !== undefined) roomType.totalRooms = totalRooms;
         if (maxGuests !== undefined) roomType.maxGuests = maxGuests;
 

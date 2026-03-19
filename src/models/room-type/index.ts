@@ -13,6 +13,12 @@ const roomTypeSchema = new Schema<IRoomTypes>(
         videos: [{ type: Schema.Types.ObjectId, ref: "Upload", default: [] }],
         discountPercent: { type: Number, default: 0 },
         basePrice: { type: Number, required: true },
+
+        breakfastPrice: { type: Number },
+        dinnerPrice: { type: Number },
+        allInclusivePrice: { type: Number },
+        airportPickupPrice: { type: Number },
+
         unitCount: { type: Number, min: 0, default: 0 },
         totalRooms: { type: Number, required: true, min: 0 },
         slug: { type: String, unique: true },
