@@ -23,6 +23,11 @@ export interface IBooking extends Document {
     totalNights: number;
     numberOfGuests: number;
 
+    breakfast: boolean;
+    dinner: boolean;
+    allInclusive: boolean;
+    airportPickup?: boolean;
+
     amount: number; // final price for entire stay
     pricePerNight: number; // copied from room at time of booking
 

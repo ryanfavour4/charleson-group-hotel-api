@@ -38,6 +38,11 @@ const bookingSchema = new Schema<IBooking>(
         checkInDate: { type: Date, required: true },
         checkOutDate: { type: Date, required: true },
 
+        breakfast: { type: Boolean },
+        dinner: { type: Boolean },
+        allInclusive: { type: Boolean },
+        airportPickup: { type: Boolean },
+
         totalNights: { type: Number },
         numberOfGuests: { type: Number, required: true },
 

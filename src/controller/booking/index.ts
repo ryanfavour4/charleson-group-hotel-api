@@ -20,6 +20,9 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             checkOutDate,
             numberOfGuests,
             bookingType,
+            breakfast,
+            dinner,
+            allInclusive,
             phone,
             notes,
         } = req.body;
@@ -159,10 +162,33 @@ export const createBooking: RequestHandler = async (req, res, next) => {
         const checkIn = new Date(checkInDate);
         const checkOut = new Date(checkOutDate);
         const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
-        const totalNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        const totalNights = Math.max(
+            Math.ceil(diffTime / (1000 * 60 * 60 * 24)),
+            1,
+        ); // Ensure at least 1 night
 
-        const pricePerNight = roomType.basePrice;
-        const amount = pricePerNight * totalNights;
+        // 1. Base Room Cost
+        const roomTotal = roomType.basePrice * totalNights;
+
+        // 2. Meal Calculations
+        // Adjust these prices to match your hotel's actual rates
+
+        let mealsTotalPerDay = 0;
+        const guestCount = Number(numberOfGuests) || 1;
+
+        if (allInclusive) {
+            // If All-Inclusive is true, we usually ignore individual meal selections
+            mealsTotalPerDay = roomType.allInclusivePrice;
+        } else {
+            if (breakfast) mealsTotalPerDay += roomType.breakfastPrice;
+            if (dinner) mealsTotalPerDay += roomType.dinnerPrice;
+        }
+
+        // Total Meal Cost = (Price per guest * Number of guests) * Number of nights
+        const mealsTotal = mealsTotalPerDay * guestCount * totalNights;
+
+        // 3. Final Total
+        const amount = roomTotal + mealsTotal;
 
         // -----------------------------
         // STEP 7 — Save Booking
@@ -528,6 +554,79 @@ export const hardDeleteBooking: RequestHandler = async (req, res, next) => {
         return res
             .status(200)
             .json({ message: "Booking permanently destroyed" });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Check Room Type Availability
+// ----------------------
+export const checkAvailability: RequestHandler = async (req, res, next) => {
+    try {
+        const { roomTypeId, checkInDate, checkOutDate } = req.query;
+
+        // 1. Basic Validation
+        if (!roomTypeId || !checkInDate || !checkOutDate) {
+            return res.status(400).json({
+                message:
+                    "roomTypeId, checkInDate, and checkOutDate are required",
+            });
+        }
+
+        const checkIn = new Date(checkInDate as string);
+        const checkOut = new Date(checkOutDate as string);
+
+        if (checkIn >= checkOut) {
+            return res
+                .status(400)
+                .json({ message: "Check-out must be after check-in" });
+        }
+
+        const hotel = await getOrCreateDefaultHotel();
+
+        // 2. Find all active rooms of this type
+        const rooms = await Room.find({
+            roomTypeId,
+            hotelId: hotel._id,
+            status: "active",
+            isAvailable: true,
+        });
+
+        if (!rooms.length) {
+            return res.status(200).json({
+                available: false,
+                message: "No active rooms found for this category",
+                availableRooms: [],
+            });
+        }
+
+        // 3. Filter rooms by checking overlaps in the Booking collection
+        const availableRooms = [];
+
+        for (const room of rooms) {
+            const overlapping = await Booking.findOne({
+                roomId: room._id,
+                status: { $in: ["pending", "confirmed", "checked-in"] },
+                $or: [
+                    {
+                        checkInDate: { $lt: checkOut },
+                        checkOutDate: { $gt: checkIn },
+                    },
+                ],
+            });
+
+            if (!overlapping) {
+                availableRooms.push(room);
+            }
+        }
+
+        // 4. Return results
+        return res.status(200).json({
+            available: availableRooms.length > 0,
+            count: availableRooms.length,
+            availableRooms: availableRooms, // Useful if you want the user to pick a specific room number
+        });
     } catch (error) {
         next(error);
     }

@@ -25,7 +25,7 @@ export const startBookingLifecycleJob = () => {
                 checkInDate: { $lt: now },
             },
             {
-                $set: { status: "no_show" },
+                $set: { status: "no-show" },
             },
         );
 

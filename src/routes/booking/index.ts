@@ -5,6 +5,7 @@ import {
     requireRole,
 } from "#src/middleware/auth";
 import {
+    checkAvailability,
     createBooking,
     deleteBooking,
     getAllBookings,
@@ -17,6 +18,8 @@ import {
 } from "#src/controller/booking";
 
 const router = Router();
+
+router.get("/check-availability", checkAvailability);
 
 router.post("/create", requireAnyAuthRoleValidation, createBooking);
 

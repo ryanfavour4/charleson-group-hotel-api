@@ -3592,6 +3592,9 @@
                                     "checkInDate": "2025-12-14T15:04:00.531Z",
                                     "checkOutDate": "2025-12-16T15:04:00.531Z",
                                     "numberOfGuests": 2,
+                                    "breakfast": false,
+                                    "dinner": false,
+                                    "allInclusive": true,
                                     "bookingType": "manual | automatic",
                                     "notes": "We are bringing a pet over"
                                 }
@@ -4233,6 +4236,107 @@
                     },
                     "401": {
                         "description": "Unauthorized"
+                    },
+                    "500": {
+                        "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/bookings/check-availability": {
+            "get": {
+                "summary": "Check room availability for specific dates",
+                "description": "Returns a boolean indicating if any rooms of a specific type are available, along with a list of those specific rooms.",
+                "tags": [
+                    "Booking"
+                ],
+                "parameters": [
+                    {
+                        "name": "roomTypeId",
+                        "in": "query",
+                        "required": true,
+                        "description": "The ID of the Room Type (e.g., Deluxe, Suite)",
+                        "schema": {
+                            "type": "string",
+                            "example": "692a1ce40acae1c8f9284117"
+                        }
+                    },
+                    {
+                        "name": "checkInDate",
+                        "in": "query",
+                        "required": true,
+                        "description": "Target check-in date",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-04-10"
+                        }
+                    },
+                    {
+                        "name": "checkOutDate",
+                        "in": "query",
+                        "required": true,
+                        "description": "Target check-out date",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-04-15"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Availability check successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "available": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "count": {
+                                            "type": "integer",
+                                            "example": 3
+                                        },
+                                        "availableRooms": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "roomNumber": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation Error (Missing params or invalid dates)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Check-out must be after check-in"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "500": {
                         "description": "Server error"
