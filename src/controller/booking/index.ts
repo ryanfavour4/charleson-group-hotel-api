@@ -186,14 +186,12 @@ export const createBooking: RequestHandler = async (req, res, next) => {
 
         // Total Meal Cost = (Price per guest * Number of guests) * Number of nights
         const mealsTotal = mealsTotalPerDay * guestCount * totalNights;
-
+        console.log(breakfast, dinner, allInclusive);
         // 3. Final Total
         const amount = roomTotal + mealsTotal;
+        console.log(amount);
 
-        // -----------------------------
-        // STEP 7 — Save Booking
-        // -----------------------------
-        const booking = await Booking.create({
+        const bookingObj = {
             userId: userId || undefined,
             adminId: adminId || undefined,
             roomTypeId,
@@ -205,9 +203,17 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             numberOfGuests,
             bookingType,
             phone,
-            amount,
+            amount: amount,
+            breakfast,
+            dinner,
+            allInclusive,
             notes,
-        });
+        };
+
+        // -----------------------------
+        // STEP 7 — Save Booking
+        // -----------------------------
+        const booking = await Booking.create(bookingObj);
 
         return res.status(201).json({
             message: "Booking created successfully",

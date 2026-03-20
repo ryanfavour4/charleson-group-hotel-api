@@ -114,7 +114,7 @@ bookingSchema.pre("validate", async function (next) {
         }
 
         this.pricePerNight = roomType.basePrice;
-        this.amount = this.pricePerNight * this.totalNights;
+        // this.amount = this.pricePerNight * this.totalNights;
 
         next();
     } catch (err) {
