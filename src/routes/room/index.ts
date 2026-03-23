@@ -13,36 +13,36 @@ const router = Router();
 router.post(
     "/create",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    createRoom
+    requireRole("admin", "staff", "super-admin"),
+    createRoom,
 );
 
 router.get(
     "/all",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    getAllRooms
+    requireRole("admin", "staff", "super-admin"),
+    getAllRooms,
 );
 
 router.get(
     "/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    getRoomById
+    requireRole("admin", "staff", "super-admin"),
+    getRoomById,
 );
 
 router.put(
     "/update/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    updateRoom
+    requireRole("admin", "staff", "super-admin"),
+    updateRoom,
 );
 
 router.delete(
     "/delete/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    deleteRoom
+    requireRole("admin", "staff", "super-admin"),
+    deleteRoom,
 );
 
 export default router;

@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
+    approvePriceChange,
     createRoomType,
     deleteRoomType,
+    getPendingPriceRequests,
     getRoomTypeById,
     getRoomTypes,
     updateRoomType,
@@ -13,19 +15,40 @@ const router = Router();
 router.post(
     "/create",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
+    requireRole("admin", "staff", "super-admin"),
     createRoomType,
 );
 
 router.get("/all", getRoomTypes);
+
+router.get(
+    "/pending-approvals",
+    requireAdminAuthValidation,
+    requireRole("super-admin"), // Only Super Admin can access this list
+    getPendingPriceRequests,
+);
 
 router.get("/:id", getRoomTypeById);
 
 router.put(
     "/update/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
+    requireRole("admin", "staff", "super-admin"),
     updateRoomType,
+);
+
+router.put(
+    "/update/price-request/:id",
+    requireAdminAuthValidation,
+    requireRole("admin", "staff", "super-admin"),
+    updateRoomType,
+);
+
+router.patch(
+    "/approve-price/:id",
+    requireAdminAuthValidation,
+    requireRole("super-admin"), // STACK CRITICAL: Only Super Admin
+    approvePriceChange,
 );
 
 router.delete("/delete/:id", requireAdminAuthValidation, deleteRoomType);

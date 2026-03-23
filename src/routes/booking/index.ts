@@ -42,28 +42,28 @@ router.put(
 router.delete(
     "/delete/:id",
     requireAdminAuthValidation,
-    requireRole("admin"),
+    requireRole("admin", "super-admin"),
     deleteBooking,
 );
 
 router.delete(
     "/destroy/:id",
     requireAdminAuthValidation,
-    requireRole("admin"),
+    requireRole("admin", "super-admin"),
     hardDeleteBooking,
 );
 
 router.put(
     "/delete/restore/:id",
     requireAdminAuthValidation,
-    requireRole("admin"),
+    requireRole("admin", "super-admin"),
     restoreBooking,
 );
 
 router.get(
     "/trash",
     requireAdminAuthValidation,
-    requireRole("admin"),
+    requireRole("admin", "super-admin"),
     getDeletedBookings,
 );
 

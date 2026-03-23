@@ -1,4 +1,4 @@
-import { Document } from "mongoose";
+import { Document, Types } from "mongoose";
 
 export interface IRoomTypes extends Document {
     name: string;
@@ -33,6 +33,16 @@ export interface IRoomTypes extends Document {
     addedBy?: string; // reference to Admin
 
     status: "active" | "inactive"; // room type availability
+
+    // Add these to your roomTypeSchema
+    pendingPriceChange?: {
+        basePrice?: number;
+        breakfastPrice?: number;
+        dinnerPrice?: number;
+        allInclusivePrice?: number;
+        requestedBy?: Types.ObjectId;
+        status?: "none" | "pending" | "approved" | "rejected";
+    };
     // _id: string;
     // createdAt: Date;
     // updatedAt: Date;

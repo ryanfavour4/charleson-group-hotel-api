@@ -17,8 +17,8 @@ const router = Router();
 router.get(
     "/admin/all",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    getAllServiceBookings
+    requireRole("admin", "staff", "super-admin"),
+    getAllServiceBookings,
 );
 
 router.get("/me", requireAuthValidation, getMyServiceBookings);
@@ -28,8 +28,8 @@ router.get("/:id", requireAnyAuthRoleValidation, getMyServiceBookingById);
 router.put(
     "/status/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    updateServiceBookingStatus
+    requireRole("admin", "staff", "super-admin"),
+    updateServiceBookingStatus,
 );
 
 export default router;

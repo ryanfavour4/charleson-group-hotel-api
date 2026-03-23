@@ -39,7 +39,7 @@ const adminSchema = new Schema<IAdminDocument>(
         },
         role: {
             type: String,
-            enum: ["staff", "admin"], // only these 3 values allowed
+            enum: ["staff", "admin", "super-admin"], // only these 3 values allowed
             default: "staff", // default role
         },
     },

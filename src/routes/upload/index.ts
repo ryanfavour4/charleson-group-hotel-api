@@ -30,7 +30,7 @@ router.delete(
 router.post(
     "/files/admin",
     requireAnyAuthRoleValidation,
-    requireRole("admin"),
+    requireRole("admin", "super-admin"),
     multerMemory.array("files", 10), // accepts up to 10 files; tune as needed
     uploadFiles,
 );

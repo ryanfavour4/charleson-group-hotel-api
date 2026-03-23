@@ -40,6 +40,20 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             enum: ["active", "inactive"],
             default: "active",
         },
+
+        // Add these to your roomTypeSchema
+        pendingPriceChange: {
+            basePrice: { type: Number },
+            breakfastPrice: { type: Number },
+            dinnerPrice: { type: Number },
+            allInclusivePrice: { type: Number },
+            requestedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+            status: {
+                type: String,
+                enum: ["none", "pending", "approved", "rejected"],
+                default: "none",
+            },
+        },
     },
     { timestamps: true },
 );

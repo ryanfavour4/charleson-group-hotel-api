@@ -13,8 +13,8 @@ const router = Router();
 router.post(
     "/create",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    createService
+    requireRole("admin", "staff", "super-admin"),
+    createService,
 );
 
 router.get("/all", getServices);
@@ -24,15 +24,15 @@ router.get("/:id", getServiceById);
 router.put(
     "/update/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    updateService
+    requireRole("admin", "staff", "super-admin"),
+    updateService,
 );
 
 router.delete(
     "/delete/:id",
     requireAdminAuthValidation,
-    requireRole("admin", "staff"),
-    disableService
+    requireRole("admin", "staff", "super-admin"),
+    disableService,
 );
 
 export default router;

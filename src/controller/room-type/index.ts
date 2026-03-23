@@ -309,6 +309,147 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
     }
 };
 
+export const updateRoomTypePriceChangeRequest: RequestHandler = async (
+    req,
+    res,
+    next,
+) => {
+    const id = req.params.id as string;
+    const adminRole = req.admin?.role; // Assuming role is in your JWT/Middleware
+    const adminId = (req as any).admin?._id;
+
+    try {
+        const roomType = await RoomTypes.findById(id);
+        if (!roomType)
+            return res.status(404).json({ message: "Room type not found" });
+
+        const {
+            basePrice,
+            breakfastPrice,
+            dinnerPrice,
+            allInclusivePrice,
+            // ... other non-price fields
+        } = req.body;
+
+        const priceFields = {
+            basePrice,
+            breakfastPrice,
+            dinnerPrice,
+            allInclusivePrice,
+        };
+        const hasPriceUpdate = Object.values(priceFields).some(
+            (val) => val !== undefined,
+        );
+
+        if (hasPriceUpdate) {
+            if (adminRole === "super-admin") {
+                // Super Admin: Update directly
+                if (basePrice !== undefined) roomType.basePrice = basePrice;
+                if (breakfastPrice !== undefined)
+                    roomType.breakfastPrice = breakfastPrice;
+                if (dinnerPrice !== undefined)
+                    roomType.dinnerPrice = dinnerPrice;
+                if (allInclusivePrice !== undefined)
+                    roomType.allInclusivePrice = allInclusivePrice;
+
+                // Clear any existing pending requests
+                roomType.pendingPriceChange = { status: "none" };
+            } else {
+                // Staff/Admin: Create a Request
+                roomType.pendingPriceChange = {
+                    ...priceFields,
+                    requestedBy: adminId,
+                    status: "pending",
+                };
+
+                // Remove prices from the main update so they aren't changed yet
+                delete req.body.basePrice;
+                delete req.body.breakfastPrice;
+                delete req.body.dinnerPrice;
+                delete req.body.allInclusivePrice;
+            }
+        }
+
+        // Apply all other non-price updates (name, description, etc.) normally
+        Object.assign(roomType, req.body);
+
+        await roomType.save();
+
+        return res.status(200).json({
+            message:
+                adminRole === "super-admin" || !hasPriceUpdate
+                    ? "Room type updated successfully"
+                    : "Price change request submitted for Super Admin approval",
+            data: roomType,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const approvePriceChange: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { action } = req.body; // "approve" or "reject"
+
+        const roomType = await RoomTypes.findById(id);
+        if (!roomType || roomType.pendingPriceChange?.status !== "pending") {
+            return res
+                .status(400)
+                .json({ message: "No pending price request found" });
+        }
+
+        if (action === "approve") {
+            const pending = roomType.pendingPriceChange;
+            if (pending.basePrice !== undefined)
+                roomType.basePrice = pending.basePrice;
+            if (pending.breakfastPrice !== undefined)
+                roomType.breakfastPrice = pending.breakfastPrice;
+            if (pending.dinnerPrice !== undefined)
+                roomType.dinnerPrice = pending.dinnerPrice;
+            if (pending.allInclusivePrice !== undefined)
+                roomType.allInclusivePrice = pending.allInclusivePrice;
+
+            roomType.pendingPriceChange.status = "approved";
+        } else {
+            roomType.pendingPriceChange.status = "rejected";
+        }
+
+        // Optional: Clear the object after approval/rejection or keep for history
+        // roomType.pendingPriceChange.status = "none";
+
+        await roomType.save();
+        return res.status(200).json({ message: `Price change ${action}ed` });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getPendingPriceRequests: RequestHandler = async (
+    req,
+    res,
+    next,
+) => {
+    try {
+        // Find room types where status is specifically 'pending'
+        const pendingRequests = await RoomTypes.find({
+            "pendingPriceChange.status": "pending",
+        })
+            .populate("pendingPriceChange.requestedBy", "fullName email role")
+            .populate("hotelId", "name")
+            .sort({ updatedAt: -1 }) // Show newest requests first
+            .lean();
+
+        return res.status(200).json({
+            message: "Pending price changes retrieved successfully",
+            count: pendingRequests.length,
+            data: pendingRequests,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 // ----------------------
 // Delete Room Type
 // ----------------------
