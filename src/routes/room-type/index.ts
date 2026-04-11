@@ -8,6 +8,7 @@ import {
     getRoomTypeById,
     getRoomTypes,
     updateRoomType,
+    updateRoomTypePriceChangeRequest,
 } from "#src/controller/room-type";
 
 const router = Router();
@@ -41,7 +42,7 @@ router.put(
     "/update/price-request/:id",
     requireAdminAuthValidation,
     requireRole("admin", "staff", "super-admin"),
-    updateRoomType,
+    updateRoomTypePriceChangeRequest,
 );
 
 router.patch(
