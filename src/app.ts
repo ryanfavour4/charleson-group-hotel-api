@@ -40,6 +40,7 @@ const allowedOrigins = [
     "https://charleson-hotel-webapp-project.vercel.app", // prod
     "https://charleson-hotel-webapp-ten.vercel.app", // prod
     "https://charleson-hotel-admin.vercel.app", // admin dev
+    "https://xrfgs5cc-2025.uks1.devtunnels.ms", // admin dev
 ];
 
 // Middleware setup
