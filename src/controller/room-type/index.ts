@@ -387,10 +387,14 @@ export const updateRoomTypePriceChangeRequest: RequestHandler = async (
     }
 };
 
-export const approvePriceChange: RequestHandler = async (req, res, next) => {
+export const acceptRejectPriceChange: RequestHandler = async (
+    req,
+    res,
+    next,
+) => {
     try {
         const { id } = req.params;
-        const { action } = req.body; // "approve" or "reject"
+        const { action } = req.body; // "accepted" or "rejected"
 
         const roomType = await RoomTypes.findById(id);
         if (!roomType || roomType.pendingPriceChange?.status !== "pending") {
@@ -399,7 +403,7 @@ export const approvePriceChange: RequestHandler = async (req, res, next) => {
                 .json({ message: "No pending price request found" });
         }
 
-        if (action === "approve") {
+        if (action === "accepted") {
             const pending = roomType.pendingPriceChange;
             if (pending.basePrice !== undefined)
                 roomType.basePrice = pending.basePrice;
@@ -410,7 +414,7 @@ export const approvePriceChange: RequestHandler = async (req, res, next) => {
             if (pending.allInclusivePrice !== undefined)
                 roomType.allInclusivePrice = pending.allInclusivePrice;
 
-            roomType.pendingPriceChange.status = "approved";
+            roomType.pendingPriceChange.status = "accepted";
         } else {
             roomType.pendingPriceChange.status = "rejected";
         }
@@ -436,6 +440,8 @@ export const getPendingPriceRequests: RequestHandler = async (
             "pendingPriceChange.status": "pending",
         })
             .populate("pendingPriceChange.requestedBy", "fullName email role")
+            .populate("images")
+            .populate("videos")
             .populate("hotelId", "name")
             .sort({ updatedAt: -1 }) // Show newest requests first
             .lean();

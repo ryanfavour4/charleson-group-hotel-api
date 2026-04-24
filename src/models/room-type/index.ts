@@ -50,7 +50,7 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             requestedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
             status: {
                 type: String,
-                enum: ["none", "pending", "approved", "rejected"],
+                enum: ["none", "pending", "accepted", "rejected"],
                 default: "none",
             },
         },

@@ -41,7 +41,7 @@ export interface IRoomTypes extends Document {
         dinnerPrice?: number;
         allInclusivePrice?: number;
         requestedBy?: Types.ObjectId;
-        status?: "none" | "pending" | "approved" | "rejected";
+        status?: "none" | "pending" | "accepted" | "rejected";
     };
     // _id: string;
     // createdAt: Date;

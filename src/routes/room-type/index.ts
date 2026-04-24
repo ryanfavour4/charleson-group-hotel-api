@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 import {
-    approvePriceChange,
+    acceptRejectPriceChange,
     createRoomType,
     deleteRoomType,
     getPendingPriceRequests,
@@ -46,10 +46,10 @@ router.put(
 );
 
 router.patch(
-    "/approve-price/:id",
+    "/accept-reject-price/:id",
     requireAdminAuthValidation,
     requireRole("super-admin"), // STACK CRITICAL: Only Super Admin
-    approvePriceChange,
+    acceptRejectPriceChange,
 );
 
 router.delete("/delete/:id", requireAdminAuthValidation, deleteRoomType);
