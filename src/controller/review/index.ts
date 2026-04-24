@@ -1,26 +1,26 @@
 import { RequestHandler } from "express";
 import { Types } from "mongoose";
 import Review from "#src/models/review";
+import RoomType from "#src/models/room-type";
 
 // ----------------------
 // Create a Review
 // ----------------------
 export const createReview: RequestHandler = async (req, res, next) => {
     try {
-        const userId = (req.user as any)?._id; // Get user from auth middleware
+        const userId = (req.user as any)?._id;
         const { roomTypeId, serviceId, rating, comment } = req.body;
 
         if (!userId) {
-            return res
-                .status(401)
-                .json({ message: "Unauthorized. User must be logged in." });
+            return res.status(401).json({
+                message: "Unauthorized. User must be logged in.",
+            });
         }
 
-        // Validate rating
         if (rating < 1 || rating > 5) {
-            return res
-                .status(400)
-                .json({ message: "Rating must be between 1 and 5." });
+            return res.status(400).json({
+                message: "Rating must be between 1 and 5.",
+            });
         }
 
         const review = await Review.create({
@@ -30,6 +30,28 @@ export const createReview: RequestHandler = async (req, res, next) => {
             rating,
             comment,
         });
+
+        // 🔥 UPDATE ROOM TYPE RATING
+        if (roomTypeId) {
+            await recalculateRoomTypeRating(roomTypeId);
+
+            // const roomType = await RoomType.findById(roomTypeId);
+
+            // if (roomType) {
+            //     const currentTotal = roomType.rating.totalReviews || 0;
+            //     const currentAverage = roomType.rating.average || 0;
+
+            //     const newTotal = currentTotal + 1;
+
+            //     const newAverage =
+            //         (currentAverage * currentTotal + rating) / newTotal;
+
+            //     roomType.rating.totalReviews = newTotal;
+            //     roomType.rating.average = Number(newAverage.toFixed(1)); // keep it clean like 4.5
+
+            //     await roomType.save();
+            // }
+        }
 
         return res.status(201).json({
             message: "Review created successfully",
@@ -76,7 +98,7 @@ export const getReviews: RequestHandler = async (req, res, next) => {
         // Fetch reviews and total count using the SAME query object
         const [reviews, total] = await Promise.all([
             Review.find(query)
-                .populate("userId", "firstName lastName email avatar") // Adjust user fields as needed
+                .populate("userId", "fullName email avatar") // Adjust user fields as needed
                 .skip(skip)
                 .limit(limitNum)
                 .sort({ createdAt: -1 })
@@ -127,8 +149,86 @@ export const deleteReview: RequestHandler = async (req, res, next) => {
         review.isDeleted = true;
         await review.save();
 
+        if (review.roomTypeId) {
+            await recalculateRoomTypeRating(review.roomTypeId.toString());
+        }
+
         return res.status(200).json({ message: "Review deleted successfully" });
     } catch (error) {
         next(error);
     }
 };
+
+// ----------------------
+// Calculate a Review
+// ----------------------
+async function recalculateRoomTypeRating(roomTypeId: string) {
+    try {
+        // ✅ 1. Validate ID early (prevents crashes)
+        if (!Types.ObjectId.isValid(roomTypeId)) {
+            console.warn(
+                "Invalid roomTypeId passed to rating calc:",
+                roomTypeId,
+            );
+            return;
+        }
+
+        const objectId = new Types.ObjectId(roomTypeId);
+
+        // ✅ 2. Aggregate ratings from non-deleted reviews only
+        const stats = await Review.aggregate([
+            {
+                $match: {
+                    roomTypeId: objectId,
+                    isDeleted: { $ne: true },
+                },
+            },
+            {
+                $group: {
+                    _id: "$roomTypeId",
+                    avgRating: { $avg: "$rating" },
+                    totalReviews: { $sum: 1 },
+                },
+            },
+        ]);
+
+        const result = stats?.[0];
+
+        // ✅ 3. Prepare safe values
+        const average = result?.avgRating
+            ? Number(result.avgRating.toFixed(1))
+            : 0;
+
+        const totalReviews = result?.totalReviews || 0;
+
+        // ✅ 4. Update with validation + existence check
+        const updated = await RoomType.findByIdAndUpdate(
+            objectId,
+            {
+                $set: {
+                    rating: {
+                        average,
+                        totalReviews,
+                    },
+                },
+            },
+            {
+                new: true, // return updated doc
+                runValidators: true, // respect schema rules
+            },
+        );
+
+        // ✅ 5. Handle missing roomType
+        if (!updated) {
+            console.warn(
+                "RoomType not found during rating recalculation:",
+                roomTypeId,
+            );
+        }
+
+        // (Optional debug)
+        // console.log("Updated rating:", updated?.rating);
+    } catch (error) {
+        console.error("Error recalculating room type rating:", error);
+    }
+}

@@ -38,6 +38,7 @@ const allowedOrigins = [
     "https://charleson-group-hotel-api.onrender.com", // dev
     "https://charleson-hotel-webapp-v2.vercel.app", // prod
     "https://charleson-hotel-webapp-project.vercel.app", // prod
+    "https://charleson-hotel-webapp-ten.vercel.app", // prod
     "https://charleson-hotel-admin.vercel.app", // admin dev
 ];
 
