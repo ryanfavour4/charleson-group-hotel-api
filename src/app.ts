@@ -23,6 +23,7 @@ import roomsRouter from "./routes/room";
 import bookingsRouter from "./routes/booking";
 import paymentRouter from "./routes/payment";
 import reviewRouter from "./routes/review";
+import chatRouter from "./routes/chat";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
@@ -93,8 +94,8 @@ passport.use(googleStrategy);
 app.use(passport.initialize());
 
 // Routes
-app.use("/api/v1/auth", authRouter);
 app.use("/docs", swaggerDocs.serve, swaggerDocs.setup(swaggerjson));
+app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/upload", uploadRouter);
 app.use("/api/v1/upload-transparent", uploadTransparentRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
@@ -106,6 +107,7 @@ app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/reviews", reviewRouter);
+app.use("/api/v1/chat", chatRouter);
 
 app.get("/", (_, res) =>
     res
