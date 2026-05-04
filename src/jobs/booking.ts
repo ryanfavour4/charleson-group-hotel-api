@@ -4,7 +4,7 @@ import cron from "node-cron";
 export const startBookingLifecycleJob = () => {
     // Runs every hour
     cron.schedule("0 * * * *", async () => {
-        const twentyFourHoursFromNow = new Date(Date.now() + 86400000);
+        const twentyFourHoursAgo = new Date(Date.now() - 86400000);
         const now = new Date();
 
         // 1️⃣ Expire unpaid bookings
@@ -23,7 +23,7 @@ export const startBookingLifecycleJob = () => {
         await Booking.updateMany(
             {
                 status: "confirmed",
-                checkInDate: { $lt: twentyFourHoursFromNow }, // Add 24 hour to current time to account for processing delay
+                checkInDate: { $lte: twentyFourHoursAgo }, // The booking should only be marked as no-show if it's past the check-in date by 24 hours
             },
             {
                 $set: { status: "no-show" },
