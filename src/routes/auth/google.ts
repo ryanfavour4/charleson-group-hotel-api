@@ -10,10 +10,14 @@ router.get(
     "/",
     (req, _res, next) => {
         const referredBy = req.query.referredBy;
+        const redirect = req.query.redirect; // ✅ ADD THIS
+
         if (referredBy) req.session.referredBy = referredBy;
+        if (redirect) req.session.redirect = redirect; // ✅ SAVE
+
         next();
     },
-    passport.authenticate("google", { scope: ["profile", "email"] })
+    passport.authenticate("google", { scope: ["profile", "email"] }),
 );
 
 router.get(
@@ -21,7 +25,7 @@ router.get(
     passport.authenticate("google", {
         session: false, // since you're likely using JWT, not sessions
         failureRedirect: `${getEnv(
-            "CLIENT_BASEURL"
+            "CLIENT_BASEURL",
         )}/auth/google?status=failed`,
     }),
     (req, res) => {
@@ -40,12 +44,25 @@ router.get(
         });
 
         // Redirect to frontend with token in query
-        res.redirect(
-            `${getEnv(
-                "CLIENT_BASEURL"
-            )}/auth/google?status=success&token=${token}`
-        );
-    }
+        // ✅ GET REDIRECT FROM SESSION
+        const redirect = req.session.redirect;
+
+        // optional: clean it up
+        delete req.session.redirect;
+
+        // ✅ BUILD FINAL URL
+        const redirectUrl = redirect
+            ? `${getEnv(
+                  "CLIENT_BASEURL",
+              )}/auth/google?status=success&token=${token}&redirect=${encodeURIComponent(
+                  redirect as string,
+              )}`
+            : `${getEnv(
+                  "CLIENT_BASEURL",
+              )}/auth/google?status=success&token=${token}`;
+
+        res.redirect(redirectUrl);
+    },
 );
 
 export default router;
