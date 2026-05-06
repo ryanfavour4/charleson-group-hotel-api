@@ -1,6 +1,6 @@
 # File Tree: charleson-group-hotel-api
 
-**Generated:** 3/15/2026, 9:53:58 PM
+**Generated:** 5/6/2026, 11:07:59 AM
 **Root Path:** `c:\Users\ryanf\Downloads\code\charleson-group-hotel-api`
 
 ```
@@ -17,6 +17,8 @@
 │   │   ├── 📁 auth
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 booking
+│   │   │   └── 📄 index.ts
+│   │   ├── 📁 chat
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 hotel
 │   │   │   └── 📄 index.ts
@@ -56,6 +58,10 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 booking
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 chat-conversation
+│   │   │   └── 📄 index.ts
+│   │   ├── 📁 chat-message
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 hotel
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 lost-found-items
@@ -84,6 +90,8 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 booking
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 chat
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 payment
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 review
@@ -111,6 +119,8 @@
 │   ├── 📁 types
 │   │   ├── 📄 admin.model.ts
 │   │   ├── 📄 booking.model.ts
+│   │   ├── 📄 chat-conversation.model.ts
+│   │   ├── 📄 chat-message.model.ts
 │   │   ├── 📄 custom.d.ts
 │   │   ├── 📄 express-useragent.d.ts
 │   │   ├── 📄 hotel.model.ts

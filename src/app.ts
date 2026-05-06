@@ -3,6 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import bodyParser from "body-parser";
 import useragent from "express-useragent";
+import rateLimit from "express-rate-limit";
 import swaggerDocs from "swagger-ui-express";
 import swaggerjson from "./docs/swagger.json";
 import passport from "passport";
@@ -24,6 +25,7 @@ import bookingsRouter from "./routes/booking";
 import paymentRouter from "./routes/payment";
 import reviewRouter from "./routes/review";
 import chatRouter from "./routes/chat";
+import supportRoutes from "./routes/support";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
@@ -90,6 +92,15 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     }
     next(err);
 });
+app.use(
+    rateLimit({
+        windowMs: 15 * 60 * 1000, // 15 mins
+        max: 200, // generous for normal usage
+        message: {
+            message: "Too many requests. Please try again later.",
+        },
+    }),
+);
 
 passport.use(googleStrategy);
 app.use(passport.initialize());
@@ -108,6 +119,7 @@ app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/reviews", reviewRouter);
+app.use("/api/v1/support", supportRoutes);
 app.use("/api/v1/chat", chatRouter);
 
 app.get("/", (_, res) =>

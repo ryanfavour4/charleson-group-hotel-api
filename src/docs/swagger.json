@@ -65,6 +65,10 @@
             "description": ""
         },
         {
+            "name": "Support",
+            "description": ""
+        },
+        {
             "name": "Chat",
             "description": ""
         },
@@ -5629,6 +5633,228 @@
                     },
                     "500": {
                         "description": "Server error"
+                    }
+                }
+            }
+        },
+        "/support/contact": {
+            "post": {
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Send contact message",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "name": "John Doe",
+                                "email": "john@example.com",
+                                "phone": "08012345678",
+                                "subject": "General enquiry",
+                                "message": "I would like to know more about your rooms"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Message sent successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Message sent successfully",
+                                    "data": {
+                                        "_id": "663abc123",
+                                        "type": "contact",
+                                        "name": "John Doe",
+                                        "email": "john@example.com",
+                                        "message": "I would like to know more about your rooms",
+                                        "status": "open",
+                                        "createdAt": "2026-05-06T10:00:00.000Z"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/support/issue": {
+            "post": {
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Report an issue",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "email": "user@example.com",
+                                "message": "There is an issue with my booking",
+                                "subject": "Booking problem",
+                                "bookingId": "663booking123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Issue reported successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Issue reported successfully",
+                                    "data": {
+                                        "_id": "663issue123",
+                                        "type": "issue",
+                                        "email": "user@example.com",
+                                        "message": "There is an issue with my booking",
+                                        "bookingId": "663booking123",
+                                        "status": "open",
+                                        "createdAt": "2026-05-06T10:00:00.000Z"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/support": {
+            "get": {
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Get all support requests (Admin)",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "example": "issue"
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "example": "open"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "example": 1
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "example": 10
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Support requests fetched successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Support requests fetched successfully",
+                                    "data": [
+                                        {
+                                            "_id": "663abc123",
+                                            "type": "contact",
+                                            "email": "john@example.com",
+                                            "message": "Hello",
+                                            "status": "open",
+                                            "createdAt": "2026-05-06T10:00:00.000Z"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "page": 1,
+                                        "limit": 10,
+                                        "pages": 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/support/{id}": {
+            "get": {
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Get single support request",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "example": "663abc123"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Support request fetched successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Support request fetched successfully",
+                                    "data": {
+                                        "_id": "663abc123",
+                                        "type": "issue",
+                                        "email": "user@example.com",
+                                        "message": "Problem with booking",
+                                        "status": "open",
+                                        "createdAt": "2026-05-06T10:00:00.000Z"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/support/{id}/status": {
+            "patch": {
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Update support status",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "example": "663abc123"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "status": "resolved"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Support status updated successfully",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Support status updated successfully",
+                                    "data": {
+                                        "_id": "663abc123",
+                                        "status": "resolved",
+                                        "updatedAt": "2026-05-06T12:00:00.000Z"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
