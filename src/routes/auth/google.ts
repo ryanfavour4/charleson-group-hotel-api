@@ -14,9 +14,7 @@ router.get(
 
         if (referredBy) req.session.referredBy = referredBy;
         if (redirect) req.session.redirect = redirect; // ✅ SAVE
-        console.log("STEP 1 redirect:", redirect);
-        console.log("STEP 1 sessionID:", req.sessionID);
-        console.log("STEP 1 session:", req.session);
+
         next();
     },
     passport.authenticate("google", { scope: ["profile", "email"] }),
@@ -34,10 +32,6 @@ router.get(
 
         if (!user)
             return res.status(401).json({ message: "Authentication failed" });
-
-        console.log("STEP 2 sessionID:", req.sessionID);
-        console.log("STEP 2 session:", req.session);
-        console.log("STEP 2 redirect:", req.session?.redirect);
 
         // TODO: FIND OUT THE RESPONSE USER AND SAVE JUST THE MONGO ID
         const token = generateToken({
