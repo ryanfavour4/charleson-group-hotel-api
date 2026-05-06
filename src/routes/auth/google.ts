@@ -14,7 +14,8 @@ router.get(
 
         if (referredBy) req.session.referredBy = referredBy;
         if (redirect) req.session.redirect = redirect; // ✅ SAVE
-
+        console.log("STEP 1 REQUEST", req);
+        console.log("STEP 1 REQUEST REDIRECT", req.session.redirect);
         next();
     },
     passport.authenticate("google", { scope: ["profile", "email"] }),
@@ -29,6 +30,9 @@ router.get(
     (req, res) => {
         // TODO: generate JWT and redirect to frontend
         const user = req.user as IUser & Document;
+
+        console.log("STEP 2 REQUEST", req);
+        console.log("STEP 2 REQUEST REDIRECT", req.session.redirect);
 
         if (!user)
             return res.status(401).json({ message: "Authentication failed" });
