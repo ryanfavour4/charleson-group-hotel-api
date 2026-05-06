@@ -76,6 +76,7 @@ app.use(
         cookie: {
             secure: getEnv("ENVIRONMENT") === "production",
             maxAge: 1000 * 60 * 5,
+            sameSite: "lax", // VERY IMPORTANT for OAuth
         },
     }),
 );

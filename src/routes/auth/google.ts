@@ -14,7 +14,9 @@ router.get(
 
         if (referredBy) req.session.referredBy = referredBy;
         if (redirect) req.session.redirect = redirect; // ✅ SAVE
-
+        console.log("STEP 1 redirect:", redirect);
+        console.log("STEP 1 sessionID:", req.sessionID);
+        console.log("STEP 1 session:", req.session);
         next();
     },
     passport.authenticate("google", { scope: ["profile", "email"] }),
@@ -24,9 +26,7 @@ router.get(
     "/callback",
     passport.authenticate("google", {
         session: false, // since you're likely using JWT, not sessions
-        failureRedirect: `${getEnv(
-            "CLIENT_BASEURL",
-        )}/auth/google?status=failed`,
+        failureRedirect: `${getEnv("CLIENT_BASEURL")}/auth/google?status=failed`,
     }),
     (req, res) => {
         // TODO: generate JWT and redirect to frontend
@@ -34,6 +34,10 @@ router.get(
 
         if (!user)
             return res.status(401).json({ message: "Authentication failed" });
+
+        console.log("STEP 2 sessionID:", req.sessionID);
+        console.log("STEP 2 session:", req.session);
+        console.log("STEP 2 redirect:", req.session?.redirect);
 
         // TODO: FIND OUT THE RESPONSE USER AND SAVE JUST THE MONGO ID
         const token = generateToken({
@@ -52,14 +56,8 @@ router.get(
 
         // ✅ BUILD FINAL URL
         const redirectUrl = redirect
-            ? `${getEnv(
-                  "CLIENT_BASEURL",
-              )}/auth/google?status=success&token=${token}&redirect=${encodeURIComponent(
-                  redirect as string,
-              )}`
-            : `${getEnv(
-                  "CLIENT_BASEURL",
-              )}/auth/google?status=success&token=${token}`;
+            ? `${getEnv("CLIENT_BASEURL")}/auth/google?status=success&token=${token}&redirect=${encodeURIComponent(redirect)}`
+            : `${getEnv("CLIENT_BASEURL")}/auth/google?status=success&token=${token}`;
 
         res.redirect(redirectUrl);
     },
