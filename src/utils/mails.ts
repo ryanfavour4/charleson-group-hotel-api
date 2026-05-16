@@ -95,3 +95,24 @@ export async function sendActiveBookingReminderEmail(
         html,
     });
 }
+
+export async function sendCheckoutSurveyEmail(
+    to: string,
+    name: string,
+    link: string,
+) {
+    const templatePath = path.join(
+        __dirname,
+        "../templates/checkout-survey.html",
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    html = html.replace(/{{name}}/g, name).replace(/{{link}}/g, link);
+
+    await sendMail({
+        to,
+        subject: "How was your stay? We’d love your feedback ✨",
+        html,
+    });
+}

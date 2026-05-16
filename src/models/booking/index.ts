@@ -102,6 +102,8 @@ const bookingSchema = new Schema<IBooking>(
             },
         },
 
+        surveySent: { type: Boolean, default: false },
+
         isDeleted: { type: Boolean, default: false },
     },
     { timestamps: true },

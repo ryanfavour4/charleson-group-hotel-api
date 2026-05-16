@@ -55,5 +55,7 @@ export interface IBooking extends Document {
         checkInReminderSent: boolean;
     };
 
+    surveySent: boolean;
+
     isDeleted: boolean;
 }

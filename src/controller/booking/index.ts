@@ -4,6 +4,9 @@ import { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
 import RoomType from "#src/models/room-type";
 import Room from "#src/models/room";
+import { sendCheckoutSurveyEmail } from "#src/utils/mails";
+import { GOOGLE_FORMS_FEEDBACK_URL } from "#src/utils/constants";
+import { IUser } from "#src/types/user.model";
 
 // ----------------------
 // Create Booking
@@ -438,6 +441,25 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             return res.status(400).json({
                 message: `Cannot change booking from ${booking.status} to ${status}`,
             });
+        }
+
+        // =========================
+        // Send checkout survey
+        // =========================
+        if (status === "checked-out" && !booking.surveySent) {
+            await booking.populate("userId");
+
+            const user = booking.userId as unknown as IUser;
+
+            if (user?.email) {
+                await sendCheckoutSurveyEmail(
+                    user.email,
+                    user.fullName || "Guest",
+                    GOOGLE_FORMS_FEEDBACK_URL,
+                );
+
+                booking.surveySent = true;
+            }
         }
 
         booking.status = status;
