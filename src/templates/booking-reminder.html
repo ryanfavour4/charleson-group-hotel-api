@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" style="margin: 0; padding: 0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Booking Reminder</title>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #d9c8b0;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        color: #333;
+      }
+
+      .container {
+        max-width: 500px;
+        margin: 40px auto;
+        background: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .header {
+        text-align: center;
+        padding: 10px 20px;
+        background: #783820;
+      }
+
+      .header img {
+        width: 40px;
+      }
+
+      .label {
+        background: #d9c8b0;
+        padding: 10px 8px;
+      }
+
+      .label h4 {
+        font-size: 18px;
+        text-align: center;
+        margin: 0;
+        color: #ffffff;
+      }
+
+      .content {
+        padding: 40px 30px;
+      }
+
+      h1 {
+        font-size: 20px;
+        color: #111827;
+      }
+
+      p {
+        font-size: 15px;
+        line-height: 1.6;
+        color: #4b5563;
+      }
+
+      .box {
+        background: #f9fafb;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+      }
+
+      .footer {
+        background: #f9fafb;
+        text-align: center;
+        padding: 30px 20px;
+      }
+
+      .footer p {
+        font-size: 13px;
+        color: #6b7280;
+        margin-top: 18px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <div class="header">
+        <img
+          src="https://res.cloudinary.com/ryanfavour4/image/upload/v1760840868/Vector_gvwium.png"
+          alt="Charleson Hotel"
+        />
+      </div>
+
+      <div class="label">
+        <h4>Booking Reminder</h4>
+      </div>
+
+      <div class="content">
+        <h1>Hi {{name}}, your stay is coming up ✨</h1>
+
+        <p>
+          This is a friendly reminder that your reservation at
+          <strong>Charleson Luxury Hotel</strong> is coming up soon.
+        </p>
+
+        <div class="box">
+          <p><strong>Check-in Date:</strong> {{checkInDate}}</p>
+          <p><strong>Room:</strong> {{roomType}}</p>
+          <p><strong>Guests:</strong> {{guests}}</p>
+        </div>
+
+        <p>
+          We are looking forward to welcoming you. If you need any assistance,
+          our concierge team is available 24/7.
+        </p>
+
+        <p style="margin-top: 20px;">Safe travels ✨</p>
+      </div>
+
+      <div class="footer">
+        <p>© {{year}} Charleson Luxury Hotel. All rights reserved.</p>
+      </div>
+    </div>
+  </body>
+</html>

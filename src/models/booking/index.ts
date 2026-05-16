@@ -80,6 +80,28 @@ const bookingSchema = new Schema<IBooking>(
 
         notes: { type: String },
 
+        reminders: {
+            type: {
+                oneDayReminderSent: {
+                    type: Boolean,
+                    default: false,
+                },
+                sameDayReminderSent: {
+                    type: Boolean,
+                    default: false,
+                },
+                checkInReminderSent: {
+                    type: Boolean,
+                    default: false,
+                },
+            },
+            default: {
+                oneDayReminderSent: false,
+                sameDayReminderSent: false,
+                checkInReminderSent: false,
+            },
+        },
+
         isDeleted: { type: Boolean, default: false },
     },
     { timestamps: true },

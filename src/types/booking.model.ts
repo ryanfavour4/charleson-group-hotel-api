@@ -49,5 +49,11 @@ export interface IBooking extends Document {
 
     notes?: string; // any extra remark from admin or user
 
+    reminders: {
+        oneDayReminderSent: boolean;
+        sameDayReminderSent: boolean;
+        checkInReminderSent: boolean;
+    };
+
     isDeleted: boolean;
 }
