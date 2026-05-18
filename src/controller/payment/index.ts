@@ -391,6 +391,9 @@ export const getMyPayments = async (req: Request, res: Response) => {
         const [payments, total] = await Promise.all([
             Payment.find({ userId })
                 .sort({ createdAt: -1 })
+                .populate("hotelId")
+                .populate("roomBookingId")
+                .populate("serviceBookingId")
                 .skip(skip)
                 .limit(limit),
             Payment.countDocuments({ userId }),
