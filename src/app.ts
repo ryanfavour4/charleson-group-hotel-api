@@ -45,6 +45,7 @@ const allowedOrigins = [
     "https://charleson-hotel-admin.vercel.app", // admin dev
     "https://xrfgs5cc-2025.uks1.devtunnels.ms", // admin dev
     "https://xrfgs5cc-2026.uks1.devtunnels.ms", // admin dev
+    "https://www.charlesongroups.com", // prod
     "https://charlesongroups.com", // prod
 ];
 
