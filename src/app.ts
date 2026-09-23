@@ -47,6 +47,8 @@ const allowedOrigins = [
     "https://xrfgs5cc-2026.uks1.devtunnels.ms", // admin dev
     "https://www.charlesongroups.com", // prod
     "https://charlesongroups.com", // prod
+    "https://charlsonluxuryhotels.com", // prod
+    "https://www.charlsonluxuryhotels.com", // prod
 ];
 
 // Middleware setup
