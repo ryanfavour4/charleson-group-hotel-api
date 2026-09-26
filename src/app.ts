@@ -49,6 +49,7 @@ const allowedOrigins = [
     "https://charlesongroups.com", // prod
     "https://charlsonluxuryhotels.com", // prod
     "https://www.charlsonluxuryhotels.com", // prod
+    "https://beautiful-luxury-hotel-demo-webapp.vercel.app", // demo
 ];
 
 // Middleware setup
