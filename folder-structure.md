@@ -34,6 +34,8 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 service-booking
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 support
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 upload
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 upload-transparency
@@ -78,6 +80,8 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 service-booking
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 support
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 upload
 │   │   │   └── 📄 index.ts
 │   │   └── 📁 user
@@ -104,6 +108,8 @@
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 service-booking
 │   │   │   └── 📄 index.ts
+│   │   ├── 📁 support
+│   │   │   └── 📄 index.ts
 │   │   ├── 📁 upload
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 upload-transparent
@@ -114,6 +120,9 @@
 │   │   └── 📁 notification
 │   │       └── 📄 index.ts
 │   ├── 📁 templates
+│   │   ├── 🌐 booking-reminder-today.html
+│   │   ├── 🌐 booking-reminder.html
+│   │   ├── 🌐 checkout-survey.html
 │   │   ├── 🌐 forgot-password-email.html
 │   │   └── 🌐 verify-email.html
 │   ├── 📁 types
@@ -133,10 +142,12 @@
 │   │   ├── 📄 service.model.ts
 │   │   ├── 📄 session.d.ts
 │   │   ├── 📄 socket.d.ts
+│   │   ├── 📄 support.model.ts
 │   │   ├── 📄 upload.model.ts
 │   │   └── 📄 user.model.ts
 │   ├── 📁 utils
 │   │   ├── 📄 calculate-discount.ts
+│   │   ├── 📄 constants.ts
 │   │   ├── 📄 cron-jobs.ts
 │   │   ├── 📄 crypt.ts
 │   │   ├── 📄 env.ts
