@@ -344,12 +344,11 @@ export const changePassword: RequestHandler = async (req, res) => {
                 .json({ message: "Current password is incorrect" });
         }
 
-        // Hash new password (same way you do in signup)
-        // const salt = await bcrypt.genSalt(12);
-        // dbUser.password = await bcrypt.hash(newPassword, salt);
+        // Assign new password; userSchema pre-save hook will hash it automatically
+        dbUser.password = newPassword;
         await dbUser.save();
 
-        return res.json({ message: "Password changed successfully" });
+        return res.status(200).json({ message: "Password changed successfully" });
     } catch (err) {
         console.error("[changePassword] error:", err);
         return res.status(500).json({ message: "Server error" });

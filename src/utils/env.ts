@@ -1,5 +1,6 @@
-export const getEnv = (key: string): string => {
+export const getEnv = (key: string, defaultValue?: string): string => {
     const val = process.env[key];
-    if (!val) throw new Error(`🤕 Missing env var: ${key}`);
-    return val;
+    if (val !== undefined && val !== "") return val;
+    if (defaultValue !== undefined) return defaultValue;
+    throw new Error(`🤕 Missing env var: ${key}`);
 };

@@ -270,34 +270,30 @@ export const initializePayment: RequestHandler<
 };
 
 /**
- * Verify payment (called after webhook or manual check)
+ * Internal core verification logic safe for both direct verification and webhooks
  */
-export const verifyPayment = async (req: Request, res: Response) => {
+export const processPaymentVerification = async (reference: string) => {
+    if (!reference) {
+        throw new Error("Reference is required");
+    }
+
     const session = await Payment.startSession();
     session.startTransaction();
 
     try {
-        const { reference } = req.query;
-        if (!reference)
-            return res.status(400).json({ message: "Reference is required" });
-
         const payment = await Payment.findOne({
             reference: reference as string,
         });
         if (!payment) throw new Error("Payment not found");
 
-        // Only verify if pending or processing
+        // Idempotency check: Only verify if pending or processing
         if (!["pending", "processing"].includes(payment.status)) {
-            return res.json({ success: true, data: payment });
+            await session.commitTransaction();
+            return { success: true, data: payment, alreadyProcessed: true };
         }
 
         const result = await verifyFlutterwavePayment(payment.reference);
 
-        payment.status = result.success ? "successful" : "failed";
-        payment.paidAt = result.success ? new Date() : undefined;
-        await payment.save({ session });
-
-        // Update related booking if successful
         if (result.success) {
             payment.status = "successful";
             payment.paidAt = new Date();
@@ -331,16 +327,37 @@ export const verifyPayment = async (req: Request, res: Response) => {
                     { session },
                 );
             }
+        } else {
+            // Failed verification: do not mark booking as paid
+            payment.status = "failed";
+            await payment.save({ session });
         }
 
         await session.commitTransaction();
-        return res.json({ success: true, data: payment });
+        return { success: true, data: payment, verified: result.success };
     } catch (err: any) {
         await session.abortTransaction();
-        console.error("verifyPayment error:", err);
-        return res.status(500).json({ success: false, message: err.message });
+        console.error("processPaymentVerification error:", err);
+        throw err;
     } finally {
         session.endSession();
+    }
+};
+
+/**
+ * Verify payment (called after webhook or manual check)
+ */
+export const verifyPayment = async (req: Request, res: Response) => {
+    try {
+        const { reference } = req.query;
+        if (!reference)
+            return res.status(400).json({ message: "Reference is required" });
+
+        const result = await processPaymentVerification(reference as string);
+        return res.json(result);
+    } catch (err: any) {
+        console.error("verifyPayment error:", err);
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 
@@ -351,24 +368,34 @@ export const handleWebhook = async (req: Request, res: Response) => {
     console.log("HITS WEB HOOK");
     try {
         const signature = req.headers["verif-hash"] as string;
-        const secret = getEnv("FLUTTERWAVE_WEBHOOK_SECRET_HASH");
+        let secret: string | undefined;
+        try {
+            secret = getEnv("FLUTTERWAVE_WEBHOOK_SECRET_HASH");
+        } catch {
+            secret = undefined;
+        }
+
         if (secret && signature !== secret) {
             return res
                 .status(401)
                 .json({ status: "error", message: "Invalid signature" });
         }
 
-        const { event, data } = req.body;
-        const reference = data.tx_ref || data.reference;
+        const { event, data } = req.body || {};
+        const reference = data?.tx_ref || data?.reference;
 
         if (
             ["charge.completed", "payment.completed"].includes(event) &&
             reference
         ) {
-            await verifyPayment(
-                { query: { reference }, user: {}, body: {} } as any,
-                res,
-            );
+            try {
+                await processPaymentVerification(reference);
+            } catch (verifyError) {
+                console.error(
+                    "Webhook verification processing error:",
+                    verifyError,
+                );
+            }
         }
 
         return res.status(200).json({ status: "success" });

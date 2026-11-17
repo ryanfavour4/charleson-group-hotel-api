@@ -235,6 +235,13 @@ export const createBooking: RequestHandler = async (req, res, next) => {
 // ----------------------
 export const getAllBookings: RequestHandler = async (req, res, next) => {
     try {
+        if (!req.admin) {
+            return res.status(403).json({
+                message:
+                    "Access forbidden: Administrative role required to view all bookings",
+            });
+        }
+
         let { page = 1, limit = 50 } = req.query;
 
         const pageNum = Math.max(parseInt(page as string, 10), 1);
@@ -289,6 +296,12 @@ export const getAllBookingsByUser: RequestHandler = async (req, res, next) => {
 
         // Case 1: Normal user → only their own bookings
         if (userId && !adminId) {
+            if (userParamId && userParamId !== userId.toString()) {
+                return res.status(403).json({
+                    message:
+                        "Access forbidden: You can only access your own bookings",
+                });
+            }
             query.userId = userId;
         }
 
@@ -379,6 +392,25 @@ export const getBookingById: RequestHandler = async (req, res, next) => {
             return res.status(404).json({ message: "Booking not found" });
         }
 
+        // Customer Data Protection: If ordinary user, only permit viewing own booking
+        if (!req.admin && req.user) {
+            const currentUserId =
+                (req.user as any)?._id?.toString() ||
+                (req.user as any)?.id?.toString();
+            const bookingUserId = (booking.userId as any)?._id
+                ? (booking.userId as any)._id.toString()
+                : (booking.userId as any)?.toString();
+
+            if (!bookingUserId || bookingUserId !== currentUserId) {
+                return res.status(403).json({
+                    message:
+                        "Access forbidden: You do not have permission to view this booking",
+                });
+            }
+        } else if (!req.admin && !req.user) {
+            return res.status(401).json({ message: "Unauthorized access" });
+        }
+
         return res.status(200).json({ message: "Booking retrieved", booking });
     } catch (error) {
         next(error);
@@ -416,6 +448,32 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
 
         if (!booking) {
             return res.status(404).json({ message: "Booking not found" });
+        }
+
+        // Customer Data Protection: If ordinary user, only permit updating own booking and only to "hold" or "cancelled"
+        if (!req.admin && req.user) {
+            const currentUserId =
+                (req.user as any)?._id?.toString() ||
+                (req.user as any)?.id?.toString();
+            const bookingUserId = (booking.userId as any)?._id
+                ? (booking.userId as any)._id.toString()
+                : (booking.userId as any)?.toString();
+
+            if (!bookingUserId || bookingUserId !== currentUserId) {
+                return res.status(403).json({
+                    message:
+                        "Access forbidden: You do not have permission to update this booking",
+                });
+            }
+
+            if (!["hold", "cancelled"].includes(status)) {
+                return res.status(403).json({
+                    message:
+                        "Customers may only request booking hold or cancellation",
+                });
+            }
+        } else if (!req.admin && !req.user) {
+            return res.status(401).json({ message: "Unauthorized access" });
         }
 
         if (booking.status === status) {

@@ -23,7 +23,12 @@ router.get("/check-availability", checkAvailability);
 
 router.post("/create", requireAnyAuthRoleValidation, createBooking);
 
-router.get("/all", requireAnyAuthRoleValidation, getAllBookings);
+router.get(
+    "/all",
+    requireAdminAuthValidation,
+    requireRole("admin", "staff", "super-admin"),
+    getAllBookings,
+);
 
 router.get(
     "/user-bookings/:userId",

@@ -246,7 +246,14 @@ export const getAdminById: RequestHandler = async (req, res, next) => {
 export const deleteAdmin: RequestHandler = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const currentAdminId = req.admin?.id; // Assuming your middleware attaches 'admin' to the request
+        const currentAdmin = req.admin;
+        const currentAdminId =
+            currentAdmin?.id || currentAdmin?._id?.toString();
+
+        // 0. Ensure admin is authenticated
+        if (!currentAdmin) {
+            return res.status(401).json({ message: "Not authenticated" });
+        }
 
         // 1. Prevent self-deletion (Safety check)
         if (id === currentAdminId) {
@@ -256,18 +263,86 @@ export const deleteAdmin: RequestHandler = async (req, res, next) => {
             });
         }
 
-        // 2. Find and delete
-        const adminToDelete = await Admin.findByIdAndDelete(id);
-
+        // 2. Fetch the target account to inspect role before deleting
+        const adminToDelete = await Admin.findById(id);
         if (!adminToDelete) {
             return res.status(404).json({
                 message: "Admin not found",
             });
         }
 
+        // 3. Prevent deleting Super Admin accounts
+        if (adminToDelete.role === "super-admin") {
+            return res.status(403).json({
+                message: "Super Admin accounts cannot be deleted.",
+            });
+        }
+
+        // 4. Role-based authorisation: An admin cannot arbitrarily delete other administrative accounts
+        if (currentAdmin.role === "admin") {
+            if (adminToDelete.role === "admin") {
+                return res.status(403).json({
+                    message:
+                        "Admins cannot delete other admin accounts. Only a Super Admin can perform this action.",
+                });
+            }
+            // Admin can manage/delete staff
+        } else if (currentAdmin.role !== "super-admin") {
+            return res.status(403).json({
+                message: "You do not have permission to delete accounts.",
+            });
+        }
+
+        // 5. Delete target account
+        await Admin.findByIdAndDelete(id);
+
         return res.status(200).json({
             message: "Admin deleted successfully",
             deletedId: id,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const changeAdminPassword: RequestHandler = async (req, res, next) => {
+    try {
+        const adminId = req.admin?.id || req.admin?._id;
+        if (!adminId) {
+            return res.status(401).json({ message: "Not authenticated" });
+        }
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                message: "Current password and new password are required",
+            });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                message: "New password must be at least 8 characters",
+            });
+        }
+
+        const admin = await Admin.findById(adminId).select("+password");
+        if (!admin) {
+            return res.status(404).json({ message: "Admin not found" });
+        }
+
+        const isMatch = await admin.comparePassword(currentPassword);
+        if (!isMatch) {
+            return res.status(400).json({
+                message: "Current password is incorrect",
+            });
+        }
+
+        // Assign plain password; adminSchema pre-save hook will hash it automatically
+        admin.password = newPassword;
+        await admin.save();
+
+        return res.status(200).json({
+            message: "Password changed successfully",
         });
     } catch (error) {
         next(error);

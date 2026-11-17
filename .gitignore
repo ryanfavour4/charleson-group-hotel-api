@@ -20,6 +20,18 @@
 .env.test.local
 .env.production.local
 
+# secrets and credentials
+google-auth.json
+client_secret*.json
+*credentials*.json
+*secret*.json
+service-account*.json
+*.pem
+*.key
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+
+dist

@@ -11,6 +11,7 @@ import { requireAdminAuthValidation, requireRole } from "#src/middleware/auth";
 const router = Router();
 
 router.post("/contact", createContactRequest);
+router.post("/create", createContactRequest); // Alias for POST /api/v1/support/create
 router.post("/issue", createIssueRequest);
 router.get(
     "/",

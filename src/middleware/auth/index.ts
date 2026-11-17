@@ -174,18 +174,28 @@ export async function requireAdminAuthValidation(
     }
 }
 
+export enum AdminRole {
+    STAFF = "staff",
+    ADMIN = "admin",
+    SUPER_ADMIN = "super-admin",
+}
+
 export function requireRole(...allowedRoles: string[]) {
+    // Normalize allowed roles ("super admin" -> "super-admin")
+    const normalizedAllowed = allowedRoles.map((r) =>
+        r === "super admin" ? "super-admin" : r
+    );
+
     return (req: Request, res: Response, next: NextFunction) => {
         const admin = (req as any).admin;
-
-        console.log(
-            "Note: ensure this middleware comes in next after (requireAdminAuthValidation | requireAuthValidation)"
-        );
 
         if (!admin)
             return res.status(401).json({ message: "Not authenticated" });
 
-        if (!allowedRoles.includes(admin.role))
+        const adminRole =
+            admin.role === "super admin" ? "super-admin" : admin.role;
+
+        if (!normalizedAllowed.includes(adminRole))
             return res.status(403).json({
                 message: `You do not have permission for this action. Role:${admin.role}`,
             });
