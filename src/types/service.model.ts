@@ -1,4 +1,5 @@
 import { Document, Types } from "mongoose";
+import { IUploadTypes } from "#src/types/upload.model";
 
 /**
  * Service Publication Lifecycle Statuses:
@@ -88,7 +89,7 @@ export interface IServiceItem {
     _id: Types.ObjectId;
     name: string;
     description?: string;
-    image?: any;
+    image?: Types.ObjectId | IUploadTypes;
     price?: number;
     isActive: boolean;
 }
@@ -104,8 +105,8 @@ export interface IService extends Document {
     slug: string;
     description: string;
     category?: string;
-    coverImage: any;
-    images?: any[];
+    coverImage: Types.ObjectId | IUploadTypes;
+    images?: (Types.ObjectId | IUploadTypes)[];
     items?: IServiceItem[];
     status: ServiceStatus;
     sortOrder?: number;

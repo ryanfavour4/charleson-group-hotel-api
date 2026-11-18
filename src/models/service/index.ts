@@ -13,7 +13,10 @@ const serviceItemSchema = new Schema<IServiceItem>(
     {
         name: { type: String, required: true, trim: true },
         description: { type: String, trim: true },
-        image: { type: Schema.Types.Mixed },
+        image: {
+            type: Schema.Types.ObjectId,
+            ref: "Upload",
+        },
         price: { type: Number, min: 0 },
         isActive: { type: Boolean, default: true },
     },
@@ -26,8 +29,18 @@ const serviceSchema = new Schema<IService>(
         slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
         description: { type: String, required: true },
         category: { type: String, trim: true },
-        coverImage: { type: Schema.Types.Mixed, required: true },
-        images: [{ type: Schema.Types.Mixed, default: [] }],
+        coverImage: {
+            type: Schema.Types.ObjectId,
+            ref: "Upload",
+            required: true,
+        },
+        images: [
+            {
+                type: Schema.Types.ObjectId,
+                ref: "Upload",
+                default: [],
+            },
+        ],
         items: { type: [serviceItemSchema], default: [] },
 
         status: {

@@ -23,6 +23,17 @@ export function slugify(text: string): string {
         .replace(/^-+|-+$/g, "");
 }
 
+// Helper to extract ObjectId string from an ID or an object containing _id / id
+export function extractUploadId(val: any): string | null {
+    if (!val) return null;
+    if (typeof val === "string") return val.trim();
+    if (typeof val === "object") {
+        if (val._id) return String(val._id).trim();
+        if (val.id) return String(val.id).trim();
+    }
+    return null;
+}
+
 // ----------------------
 // Create Service (Admin)
 // ----------------------
@@ -118,25 +129,73 @@ export const createService: RequestHandler = async (req, res, next) => {
             }
         }
 
-        // 7. Resolve hotel
+        // 7. Validate Upload references (coverImage, images, items[].image)
+        const coverId = extractUploadId(coverImage);
+        if (!coverId || !mongoose.isValidObjectId(coverId)) {
+            return res.status(400).json({
+                message: "Invalid or missing coverImage Upload ID. A valid Upload reference ObjectId is required.",
+            });
+        }
+
+        const galleryIds: string[] = (Array.isArray(images) ? images : [])
+            .map(extractUploadId)
+            .filter(Boolean) as string[];
+
+        const invalidGalleryIds = galleryIds.filter((id) => !mongoose.isValidObjectId(id));
+        if (invalidGalleryIds.length > 0) {
+            return res.status(400).json({
+                message: "Invalid gallery upload IDs",
+                invalidIds: invalidGalleryIds,
+            });
+        }
+
+        const itemImageIds: string[] = (Array.isArray(items) ? items : [])
+            .map((it: any) => extractUploadId(it.image))
+            .filter(Boolean) as string[];
+
+        const invalidItemImageIds = itemImageIds.filter((id) => !mongoose.isValidObjectId(id));
+        if (invalidItemImageIds.length > 0) {
+            return res.status(400).json({
+                message: "Invalid item image upload IDs",
+                invalidIds: invalidItemImageIds,
+            });
+        }
+
+        // Verify existence of all upload IDs in Upload collection
+        const allUploadIds = Array.from(new Set([coverId, ...galleryIds, ...itemImageIds]));
+        const existingUploads = await Upload.find({ _id: { $in: allUploadIds } });
+        const existingIds = new Set(existingUploads.map((u) => (u as any)._id.toString()));
+
+        const missingIds = allUploadIds.filter((id) => !existingIds.has(id));
+        if (missingIds.length > 0) {
+            return res.status(400).json({
+                message: "One or more upload IDs do not exist in the Upload collection",
+                invalidUploads: missingIds,
+            });
+        }
+
+        // 8. Resolve hotel
         const hotel = await getOrCreateDefaultHotel();
 
-        // 8. Create Service
+        // 9. Create Service with Upload references
         const service = await Service.create({
             name: name.trim(),
             slug: finalSlug,
             description,
             category: category ? category.trim() : undefined,
-            coverImage,
-            images,
-            items: items.map((item: any) => ({
-                _id: new Types.ObjectId(),
-                name: item.name.trim(),
-                description: item.description?.trim(),
-                image: item.image,
-                price: typeof item.price === "number" ? item.price : 0,
-                isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
-            })),
+            coverImage: new Types.ObjectId(coverId),
+            images: galleryIds.map((id) => new Types.ObjectId(id)),
+            items: items.map((item: any) => {
+                const itImgId = extractUploadId(item.image);
+                return {
+                    _id: item._id && Types.ObjectId.isValid(item._id) ? new Types.ObjectId(item._id) : new Types.ObjectId(),
+                    name: item.name.trim(),
+                    description: item.description?.trim(),
+                    image: itImgId ? new Types.ObjectId(itImgId) : undefined,
+                    price: typeof item.price === "number" ? item.price : 0,
+                    isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
+                };
+            }),
             status,
             sortOrder: Number(sortOrder) || 0,
             bookingMode,
@@ -147,7 +206,9 @@ export const createService: RequestHandler = async (req, res, next) => {
         });
 
         const populated = await service.populate([
+            { path: "coverImage" },
             { path: "images" },
+            { path: "items.image" },
             { path: "hotelId" },
         ]);
 
@@ -190,7 +251,9 @@ export const getActiveServices: RequestHandler = async (req, res, next) => {
 
         const [services, total] = await Promise.all([
             Service.find(query)
+                .populate("coverImage")
                 .populate("images")
+                .populate("items.image")
                 .populate("hotelId")
                 .sort({ sortOrder: 1, createdAt: -1 })
                 .skip(skip)
@@ -238,7 +301,9 @@ export const getActiveServiceBySlug: RequestHandler = async (req, res, next) => 
 
         // Only active services are accessible publicly
         const service = await Service.findOne({ slug: slug.toLowerCase(), status: "active" })
+            .populate("coverImage")
             .populate("images")
+            .populate("items.image")
             .populate("hotelId")
             .lean();
 
@@ -275,7 +340,9 @@ export const getServiceById: RequestHandler = async (req, res, next) => {
         }
 
         const service = await Service.findById(id)
+            .populate("coverImage")
             .populate("images")
+            .populate("items.image")
             .populate("hotelId")
             .lean();
 
@@ -321,7 +388,9 @@ export const getAllServicesAdmin: RequestHandler = async (req, res, next) => {
 
         const [services, total] = await Promise.all([
             Service.find(query)
+                .populate("coverImage")
                 .populate("images")
+                .populate("items.image")
                 .populate("hotelId")
                 .sort({ sortOrder: 1, createdAt: -1 })
                 .skip(skip)
@@ -423,11 +492,94 @@ export const updateService: RequestHandler = async (req, res, next) => {
             }
         }
 
+        // Validate coverImage if provided
+        let newCoverId: Types.ObjectId | undefined = undefined;
+        if (coverImage !== undefined) {
+            const extractedCoverId = extractUploadId(coverImage);
+            if (!extractedCoverId || !mongoose.isValidObjectId(extractedCoverId)) {
+                return res.status(400).json({
+                    message: "Invalid coverImage Upload ID. A valid Upload reference ObjectId is required.",
+                });
+            }
+            const exists = await Upload.findById(extractedCoverId);
+            if (!exists) {
+                return res.status(400).json({
+                    message: `Cover image upload with ID "${extractedCoverId}" does not exist.`,
+                });
+            }
+            newCoverId = new Types.ObjectId(extractedCoverId);
+        }
+
+        // Validate images (gallery) if provided
+        let newGalleryIds: Types.ObjectId[] | undefined = undefined;
+        if (images !== undefined) {
+            const gIds = (Array.isArray(images) ? images : [])
+                .map(extractUploadId)
+                .filter(Boolean) as string[];
+
+            const invalidGIds = gIds.filter((id) => !mongoose.isValidObjectId(id));
+            if (invalidGIds.length > 0) {
+                return res.status(400).json({
+                    message: "Invalid gallery upload IDs",
+                    invalidIds: invalidGIds,
+                });
+            }
+
+            if (gIds.length > 0) {
+                const existingUploads = await Upload.find({ _id: { $in: gIds } });
+                const existingIds = new Set(existingUploads.map((u) => (u as any)._id.toString()));
+                const missingIds = gIds.filter((id) => !existingIds.has(id));
+                if (missingIds.length > 0) {
+                    return res.status(400).json({
+                        message: "One or more gallery upload IDs do not exist",
+                        invalidUploads: missingIds,
+                    });
+                }
+            }
+            newGalleryIds = gIds.map((id) => new Types.ObjectId(id));
+        }
+
+        // Validate items image if provided
+        let newItems: any[] | undefined = undefined;
+        if (items !== undefined && Array.isArray(items)) {
+            const itImgIds = items.map((it: any) => extractUploadId(it.image)).filter(Boolean) as string[];
+            const invalidItIds = itImgIds.filter((id) => !mongoose.isValidObjectId(id));
+            if (invalidItIds.length > 0) {
+                return res.status(400).json({
+                    message: "Invalid item image upload IDs",
+                    invalidIds: invalidItIds,
+                });
+            }
+            if (itImgIds.length > 0) {
+                const existingUploads = await Upload.find({ _id: { $in: itImgIds } });
+                const existingIds = new Set(existingUploads.map((u) => (u as any)._id.toString()));
+                const missingIds = itImgIds.filter((id) => !existingIds.has(id));
+                if (missingIds.length > 0) {
+                    return res.status(400).json({
+                        message: "One or more item upload IDs do not exist",
+                        invalidUploads: missingIds,
+                    });
+                }
+            }
+            newItems = items.map((item: any) => {
+                const itImgId = extractUploadId(item.image);
+                return {
+                    _id: item._id && Types.ObjectId.isValid(item._id) ? new Types.ObjectId(item._id) : new Types.ObjectId(),
+                    name: item.name ? item.name.trim() : "Untitled Item",
+                    description: item.description?.trim(),
+                    image: itImgId ? new Types.ObjectId(itImgId) : undefined,
+                    price: typeof item.price === "number" ? item.price : 0,
+                    isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
+                };
+            });
+        }
+
         if (name) service.name = name.trim();
         if (description) service.description = description;
         if (category !== undefined) service.category = category ? category.trim() : undefined;
-        if (coverImage) service.coverImage = coverImage;
-        if (images !== undefined) service.images = images;
+        if (newCoverId) service.coverImage = newCoverId as any;
+        if (newGalleryIds !== undefined) service.images = newGalleryIds as any;
+        if (newItems !== undefined) service.items = newItems as any;
         if (status) {
             if (!SERVICE_STATUSES.includes(status)) {
                 return res.status(400).json({
@@ -440,22 +592,12 @@ export const updateService: RequestHandler = async (req, res, next) => {
         service.bookingMode = newBookingMode;
         service.pricingMode = newPricingMode;
 
-        // If items are provided, update embedded items
-        if (items !== undefined && Array.isArray(items)) {
-            service.items = items.map((item: any) => ({
-                _id: item._id && Types.ObjectId.isValid(item._id) ? new Types.ObjectId(item._id) : new Types.ObjectId(),
-                name: item.name ? item.name.trim() : "Untitled Item",
-                description: item.description?.trim(),
-                image: item.image,
-                price: typeof item.price === "number" ? item.price : 0,
-                isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
-            })) as any;
-        }
-
         await service.save();
 
         const populated = await service.populate([
+            { path: "coverImage" },
             { path: "images" },
+            { path: "items.image" },
             { path: "hotelId" },
         ]);
 
@@ -492,7 +634,11 @@ export const updateServiceStatus: RequestHandler = async (req, res, next) => {
             id,
             { $set: { status } },
             { new: true, runValidators: true }
-        ).populate("images");
+        )
+            .populate("coverImage")
+            .populate("images")
+            .populate("items.image")
+            .populate("hotelId");
 
         if (!service) {
             return res.status(404).json({ message: "Service not found" });
@@ -575,13 +721,28 @@ export const addServiceItem: RequestHandler = async (req, res, next) => {
             return res.status(404).json({ message: "Service not found" });
         }
 
+        let itemUploadId: Types.ObjectId | undefined = undefined;
+        if (image) {
+            const extractedImgId = extractUploadId(image);
+            if (extractedImgId) {
+                if (!mongoose.isValidObjectId(extractedImgId)) {
+                    return res.status(400).json({ message: "Invalid image upload ID format." });
+                }
+                const exists = await Upload.findById(extractedImgId);
+                if (!exists) {
+                    return res.status(400).json({ message: `Upload with ID "${extractedImgId}" does not exist.` });
+                }
+                itemUploadId = new Types.ObjectId(extractedImgId);
+            }
+        }
+
         const effectiveActive = isActive !== undefined ? Boolean(isActive) : (isAvailable !== undefined ? Boolean(isAvailable) : true);
 
         const newItem = {
             _id: new Types.ObjectId(),
             name: name.trim(),
             description: description?.trim(),
-            image,
+            image: itemUploadId,
             price: typeof price === "number" ? price : 0,
             isActive: effectiveActive,
         };
@@ -590,11 +751,20 @@ export const addServiceItem: RequestHandler = async (req, res, next) => {
         service.items.push(newItem as any);
         await service.save();
 
+        const populated = await service.populate([
+            { path: "coverImage" },
+            { path: "images" },
+            { path: "items.image" },
+            { path: "hotelId" },
+        ]);
+
+        const addedItem = populated.items?.find((i: any) => i._id.toString() === newItem._id.toString()) || newItem;
+
         return res.status(201).json({
             message: "Item added to service successfully",
-            item: newItem,
-            service,
-            data: service,
+            item: addedItem,
+            service: populated,
+            data: populated,
         });
     } catch (error) {
         next(error);
@@ -622,7 +792,21 @@ export const updateServiceItem: RequestHandler = async (req, res, next) => {
 
         if (name) item.name = name.trim();
         if (description !== undefined) item.description = description?.trim();
-        if (image !== undefined) item.image = image;
+        if (image !== undefined) {
+            if (image === null || image === "") {
+                item.image = undefined;
+            } else {
+                const imgId = extractUploadId(image);
+                if (!imgId || !mongoose.isValidObjectId(imgId)) {
+                    return res.status(400).json({ message: "Invalid image upload ID format." });
+                }
+                const exists = await Upload.findById(imgId);
+                if (!exists) {
+                    return res.status(400).json({ message: `Upload with ID "${imgId}" does not exist.` });
+                }
+                item.image = new Types.ObjectId(imgId) as any;
+            }
+        }
         if (price !== undefined) {
             if (typeof price !== "number" || price < 0) {
                 return res.status(400).json({ message: "Item price must be a valid number >= 0" });
@@ -633,11 +817,20 @@ export const updateServiceItem: RequestHandler = async (req, res, next) => {
 
         await service.save();
 
+        const populated = await service.populate([
+            { path: "coverImage" },
+            { path: "images" },
+            { path: "items.image" },
+            { path: "hotelId" },
+        ]);
+
+        const updatedItem = populated.items?.find((i: any) => i._id.toString() === itemId) || item;
+
         return res.status(200).json({
             message: "Service item updated successfully",
-            item,
-            service,
-            data: service,
+            item: updatedItem,
+            service: populated,
+            data: populated,
         });
     } catch (error) {
         next(error);
@@ -667,11 +860,20 @@ export const toggleServiceItemStatus: RequestHandler = async (req, res, next) =>
         item.isActive = newActive;
         await service.save();
 
+        const populated = await service.populate([
+            { path: "coverImage" },
+            { path: "images" },
+            { path: "items.image" },
+            { path: "hotelId" },
+        ]);
+
+        const updatedItem = populated.items?.find((i: any) => i._id.toString() === itemId) || item;
+
         return res.status(200).json({
             message: `Service item ${item.isActive ? "activated" : "deactivated"} successfully`,
-            item,
-            service,
-            data: service,
+            item: updatedItem,
+            service: populated,
+            data: populated,
         });
     } catch (error) {
         next(error);
@@ -699,10 +901,17 @@ export const removeServiceItem: RequestHandler = async (req, res, next) => {
         service.items?.splice(itemIndex, 1);
         await service.save();
 
+        const populated = await service.populate([
+            { path: "coverImage" },
+            { path: "images" },
+            { path: "items.image" },
+            { path: "hotelId" },
+        ]);
+
         return res.status(200).json({
             message: "Service item removed successfully",
-            service,
-            data: service,
+            service: populated,
+            data: populated,
         });
     } catch (error) {
         next(error);
