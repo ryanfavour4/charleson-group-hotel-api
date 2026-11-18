@@ -41,6 +41,10 @@ export function uploadBufferToCloudinary(
             },
         );
 
+        stream.on("error", (err) => {
+            reject(err);
+        });
+
         stream.end(buffer);
     });
 }
