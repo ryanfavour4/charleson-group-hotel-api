@@ -121,6 +121,7 @@ app.use("/api/v1/users", usersRouter);
 app.use("/api/v1/room-types", roomTypesRouter);
 app.use("/api/v1/services", servicesRouter);
 app.use("/api/v1/services-bookings", servicesBookingsRouter);
+app.use("/api/v1/service-bookings", servicesBookingsRouter);
 app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/payments", paymentRouter);

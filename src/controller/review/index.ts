@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { Types } from "mongoose";
 import Review from "#src/models/review";
 import RoomType from "#src/models/room-type";
+import Service from "#src/models/service";
 
 // ----------------------
 // Calculate a Review
@@ -77,6 +78,60 @@ async function recalculateRoomTypeRating(roomTypeId: string) {
     }
 }
 
+async function recalculateServiceRating(serviceId: string) {
+    try {
+        if (!Types.ObjectId.isValid(serviceId)) {
+            console.warn(
+                "Invalid serviceId passed to rating calc:",
+                serviceId,
+            );
+            return;
+        }
+
+        const objectId = new Types.ObjectId(serviceId);
+
+        const stats = await Review.aggregate([
+            {
+                $match: {
+                    serviceId: objectId,
+                    isDeleted: { $ne: true },
+                },
+            },
+            {
+                $group: {
+                    _id: "$serviceId",
+                    avgRating: { $avg: "$rating" },
+                    totalReviews: { $sum: 1 },
+                },
+            },
+        ]);
+
+        const result = stats?.[0];
+        const average = result?.avgRating
+            ? Number(result.avgRating.toFixed(1))
+            : 0;
+        const totalReviews = result?.totalReviews || 0;
+
+        await Service.findByIdAndUpdate(
+            objectId,
+            {
+                $set: {
+                    rating: {
+                        average,
+                        totalReviews,
+                    },
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            },
+        );
+    } catch (error) {
+        console.error("Error recalculating service rating:", error);
+    }
+}
+
 // ----------------------
 // Create a Review
 // ----------------------
@@ -105,9 +160,12 @@ export const createReview: RequestHandler = async (req, res, next) => {
             comment,
         });
 
-        // 🔥 UPDATE ROOM TYPE RATING
+        // 🔥 UPDATE RATINGS
         if (roomTypeId) {
             await recalculateRoomTypeRating(roomTypeId);
+        }
+        if (serviceId) {
+            await recalculateServiceRating(serviceId);
         }
 
         return res.status(201).json({
@@ -160,7 +218,7 @@ export const getReviews: RequestHandler = async (req, res, next) => {
                 // Add populate for roomTypeId (selecting only necessary fields to keep payload light)
                 .populate("roomTypeId", "name slug images basePrice bedType")
                 // Add populate for serviceId in case it's a service review
-                .populate("serviceId", "name images price")
+                .populate("serviceId", "name slug coverImage images price rating")
                 .skip(skip)
                 .limit(limitNum)
                 .sort({ createdAt: -1 })
@@ -213,6 +271,9 @@ export const deleteReview: RequestHandler = async (req, res, next) => {
 
         if (review.roomTypeId) {
             await recalculateRoomTypeRating(review.roomTypeId.toString());
+        }
+        if (review.serviceId) {
+            await recalculateServiceRating(review.serviceId.toString());
         }
 
         return res.status(200).json({ message: "Review deleted successfully" });

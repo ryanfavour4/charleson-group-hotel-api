@@ -17,6 +17,10 @@ export function resolveUploadFolder(type: string, ownerId?: string) {
             return `${base}/kyc-selfie/${ownerId ?? "misc"}`;
         case "hotel-logo":
             return `${base}/hotels/${ownerId ?? "misc"}`;
+        case "service-image":
+            return `${base}/services/images/${ownerId ?? "misc"}`;
+        case "service-item-image":
+            return `${base}/services/items/${ownerId ?? "misc"}`;
         default:
             return `${base}/misc/${ownerId ?? "misc"}`;
     }
@@ -47,4 +51,18 @@ export const allowedMime: Record<string, string[]> = {
     "kyc-document-image": ["image/jpeg", "image/jpg", "image/png"],
     "kyc-selfie-image": ["image/jpeg", "image/jpg", "image/png"],
     "hotel-logo": ["image/png", "image/jpg", "image/svg+xml", "image/jpeg"],
+    "service-image": [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+    ],
+    "service-item-image": [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+    ],
 };

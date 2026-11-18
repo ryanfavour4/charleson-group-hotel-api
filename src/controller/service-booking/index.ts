@@ -2,196 +2,334 @@ import { RequestHandler } from "express";
 import mongoose, { Types } from "mongoose";
 import Service from "#src/models/service";
 import ServiceBooking from "#src/models/service-booking";
-import { IUser } from "#src/types/user.model";
-import { IAdmin } from "#src/types/admin.model";
+import genId from "#src/utils/nanoid";
+import {
+    SERVICE_BOOKING_STATUSES,
+    SERVICE_PAYMENT_STATUSES,
+} from "#src/types/service-booking.model";
 
+// ----------------------
+// Create Service Booking (Public / Customer / Guest)
+// ----------------------
 export const createServiceBooking: RequestHandler = async (req, res, next) => {
     try {
         const {
             serviceId,
-            date,
-            startTime,
-            endTime,
-            numberOfPeople,
+            service: altServiceId,
+            customerName,
+            customerEmail,
+            customerPhone,
             items = [],
-            notes,
+            bookingDate,
+            bookingTime,
+            bookingDetails = {},
+            specialRequests,
         } = req.body;
 
-        const user: IUser = (req as any).user;
-        const admin: IAdmin = (req as any).admin;
+        const effectiveServiceId = serviceId || altServiceId;
 
-        // --- BASIC VALIDATION ---
-        if (!serviceId || !date) {
+        // 1. Validate service ID
+        if (!effectiveServiceId || !mongoose.isValidObjectId(effectiveServiceId)) {
+            return res.status(400).json({ message: "A valid service ID is required." });
+        }
+
+        // 2. Fetch service and verify active status
+        const service = await Service.findById(effectiveServiceId);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found." });
+        }
+
+        if (service.status !== "active") {
             return res.status(400).json({
-                message: "Service id and date are required",
+                message: `Service "${service.name}" is currently ${service.status} and cannot be booked.`,
             });
         }
 
-        if (!mongoose.isValidObjectId(serviceId)) {
-            return res.status(400).json({ message: "Invalid serviceId" });
+        // 3. Validate customer contact info
+        if (!customerName || typeof customerName !== "string" || !customerName.trim()) {
+            return res.status(400).json({ message: "Customer name is required." });
         }
 
-        // --- FETCH SERVICE ---
-        const service = await Service.findById(serviceId);
-        if (!service || !service.isActive) {
-            return res.status(404).json({
-                message: "Service not found or inactive",
-            });
+        if (!customerEmail || typeof customerEmail !== "string" || !customerEmail.includes("@")) {
+            return res.status(400).json({ message: "A valid customer email is required." });
         }
 
-        let amount = 0;
+        if (!customerPhone || typeof customerPhone !== "string" || !customerPhone.trim()) {
+            return res.status(400).json({ message: "Customer phone number is required." });
+        }
 
-        /**
-         * ==========================
-         * ITEM-BASED BOOKING
-         * ==========================
-         */
-        if (items.length > 0) {
-            if (!service.items || service.items.length === 0) {
+        // 4. Calculate prices on the backend (ignore any user-submitted price or total)
+        let totalAmount = 0;
+        const itemSnapshots: any[] = [];
+        const candidateItems = (Array.isArray(items) && items.length > 0)
+            ? items
+            : (Array.isArray(req.body.selectedItems) ? req.body.selectedItems : []);
+
+        // Mode A: item_selection + per_item
+        if (service.bookingMode === "item_selection" && service.pricingMode === "per_item") {
+            if (!Array.isArray(candidateItems) || candidateItems.length === 0) {
                 return res.status(400).json({
-                    message: "This service does not support item booking",
+                    message: "At least one item must be selected for item_selection services.",
                 });
             }
 
-            const serviceItemMap = new Map(
-                service.items.map((i: any) => [i._id.toString(), i])
+            const serviceItemMap = new Map<string, any>(
+                (service.items || []).map((i: any) => [i._id.toString(), i])
             );
 
-            for (const item of items) {
-                const serviceItem = serviceItemMap.get(item.itemId.toString());
-
-                if (!serviceItem) {
+            for (const submittedItem of candidateItems) {
+                const targetId = (submittedItem.itemId || submittedItem._id || submittedItem.id)?.toString();
+                if (!targetId || !serviceItemMap.has(targetId)) {
                     return res.status(400).json({
-                        message: `Invalid item selected`,
-                        itemId: item.itemId,
+                        message: `Invalid item selected (ID: ${targetId || "unknown"}).`,
                     });
                 }
 
-                item.price = serviceItem.price; // snapshot
-                amount += serviceItem.price * item.quantity;
-            }
-        }
+                const serviceItem = serviceItemMap.get(targetId);
 
-        /**
-         * ==========================
-         * TIME-BASED BOOKING
-         * ==========================
-         */
-        if (startTime && endTime) {
-            if (!numberOfPeople || numberOfPeople < 1) {
-                return res.status(400).json({
-                    message: "numberOfPeople is required for time bookings",
-                });
-            }
-
-            if (!service.pricePerHour && !service.pricePerDay) {
-                return res.status(400).json({
-                    message: "This service does not support time-based booking",
-                });
-            }
-
-            if (service.pricePerHour) {
-                const start = new Date(startTime);
-                const end = new Date(endTime);
-
-                const durationMs = end.getTime() - start.getTime();
-                if (durationMs <= 0) {
+                if (!serviceItem.isActive) {
                     return res.status(400).json({
-                        message: "Invalid booking duration",
+                        message: `Item "${serviceItem.name}" is currently inactive and cannot be booked.`,
                     });
                 }
 
-                const hours = durationMs / (1000 * 60 * 60);
-                amount += hours * service.pricePerHour * numberOfPeople;
-            }
+                const rawQty = parseInt(submittedItem.quantity, 10);
+                if (isNaN(rawQty) || rawQty <= 0) {
+                    return res.status(400).json({
+                        message: `Quantity for item "${serviceItem.name}" must be a positive integer greater than 0.`,
+                    });
+                }
+                const quantity = rawQty;
+                const unitPrice = typeof serviceItem.price === "number" ? serviceItem.price : 0;
+                const itemTotal = unitPrice * quantity;
 
-            if (service.pricePerDay) {
-                amount += service.pricePerDay * numberOfPeople;
+                itemSnapshots.push({
+                    itemId: serviceItem._id,
+                    name: serviceItem.name,
+                    category: serviceItem.category,
+                    unitPrice,
+                    price: unitPrice,
+                    quantity,
+                    total: itemTotal,
+                    subtotal: itemTotal,
+                });
+
+                totalAmount += itemTotal;
             }
         }
 
-        // --- FINAL SAFETY ---
-        if (amount <= 0) {
-            return res.status(400).json({
-                message: "Calculated amount is invalid",
-            });
+        // Mode B: fixed pricing
+        else if (service.pricingMode === "fixed") {
+            if (candidateItems.length > 0) {
+                return res.status(400).json({
+                    message: "Item selection is not supported for fixed pricing services.",
+                });
+            }
+
+            const basePrice = service.price || 0;
+
+            if (service.priceUnit === "per_day") {
+                const startDateStr = bookingDetails.startDate || bookingDate;
+                const endDateStr = bookingDetails.endDate;
+
+                if (!startDateStr || !endDateStr) {
+                    return res.status(400).json({
+                        message: "Start date and end date are required for per_day facility bookings.",
+                    });
+                }
+
+                const start = new Date(startDateStr);
+                const end = new Date(endDateStr);
+
+                if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                    return res.status(400).json({ message: "Invalid start date or end date format." });
+                }
+
+                if (end < start) {
+                    return res.status(400).json({
+                        message: "Invalid date range: end date cannot be earlier than start date.",
+                    });
+                }
+
+                // Explicit inclusive calendar day calculation
+                const startMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+                const endMidnight = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+                const diffMs = endMidnight.getTime() - startMidnight.getTime();
+                const calendarDays = Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
+
+                bookingDetails.calendarDays = calendarDays;
+                totalAmount = basePrice * calendarDays;
+            } else if (service.priceUnit === "per_hour") {
+                let hours = parseInt(bookingDetails.durationHours || bookingDetails.hours || bookingDetails.duration, 10);
+                if (isNaN(hours) && bookingDetails.startTime && bookingDetails.endTime) {
+                    const [startH] = bookingDetails.startTime.split(":").map(Number);
+                    const [endH] = bookingDetails.endTime.split(":").map(Number);
+                    if (!isNaN(startH) && !isNaN(endH) && endH > startH) {
+                        hours = endH - startH;
+                    }
+                }
+                hours = hours || 1;
+                if (hours < 1) {
+                    return res.status(400).json({ message: "Duration in hours must be at least 1." });
+                }
+                bookingDetails.durationHours = hours;
+                totalAmount = basePrice * hours;
+            } else if (service.priceUnit === "per_person") {
+                const guests = parseInt(bookingDetails.numberOfGuests || bookingDetails.guests || req.body.numberOfGuests, 10) || 1;
+                if (guests < 1) {
+                    return res.status(400).json({ message: "Number of guests must be at least 1." });
+                }
+                bookingDetails.numberOfGuests = guests;
+                totalAmount = basePrice * guests;
+            } else {
+                // per_booking
+                totalAmount = basePrice;
+            }
         }
 
-        // --- CREATE BOOKING ---
+        // Mode C: enquiry pricing
+        else if (service.pricingMode === "enquiry") {
+            totalAmount = 0; // Confirmed later by hotel staff
+        }
+
+        // 5. Generate unique booking reference
+        let bookingReference = "";
+        let isUnique = false;
+        let attempts = 0;
+
+        while (!isUnique && attempts < 10) {
+            attempts++;
+            const yearMonth = `${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+            bookingReference = `SBK-${yearMonth}-${genId().slice(0, 6).toUpperCase()}`;
+            const existing = await ServiceBooking.findOne({ bookingReference });
+            if (!existing) {
+                isUnique = true;
+            }
+        }
+
+        // 6. User association (if authenticated)
+        const authenticatedUserId = (req as any).user?._id;
+
+        // 7. Persist Service Booking
         const booking = await ServiceBooking.create({
-            userId: user?._id,
-            adminId: admin?._id,
-            serviceId,
-            date,
-            startTime,
-            endTime,
-            numberOfPeople,
-            items,
-            amount,
-            notes,
+            bookingReference,
+            service: service._id,
+            user: authenticatedUserId || undefined,
+            customerName: customerName.trim(),
+            customerEmail: customerEmail.trim().toLowerCase(),
+            customerPhone: customerPhone.trim(),
+            items: itemSnapshots,
+            bookingDate: bookingDate ? new Date(bookingDate) : undefined,
+            bookingTime: bookingTime ? String(bookingTime).trim() : undefined,
+            bookingDetails,
+            specialRequests: specialRequests ? String(specialRequests).trim() : undefined,
+            totalAmount,
+            amount: totalAmount,
             status: "pending",
+            paymentStatus: "pending",
         });
 
         const populated = await booking.populate([
-            { path: "serviceId" },
-            { path: "userId", select: "fullName email" },
-            { path: "adminId", select: "fullName email role" },
+            { path: "service" },
+            { path: "user", select: "fullName email phone" },
         ]);
 
         return res.status(201).json({
-            message: "Service booking created successfully",
+            message: "Service booking submitted successfully",
             booking: populated,
+            data: populated,
         });
     } catch (error) {
-        console.log("CREATE SERVICE BOOKING ERROR:", error);
+        console.error("CREATE SERVICE BOOKING ERROR:", error);
         next(error);
     }
 };
 
-export const getAllServiceBookings: RequestHandler = async (req, res, next) => {
+// ----------------------
+// Get All Service Bookings (Admin)
+// ----------------------
+export const getAllServiceBookingsAdmin: RequestHandler = async (req, res, next) => {
     try {
-        const { page = 1, limit = 20, status, serviceId, date } = req.query;
+        const {
+            page = 1,
+            limit = 50,
+            status,
+            paymentStatus,
+            serviceId,
+            date,
+            search,
+        } = req.query;
 
         const query: any = {};
 
         if (status) query.status = status;
-        if (serviceId) query.serviceId = serviceId;
-        if (date) query.date = new Date(date as string);
+        if (paymentStatus) query.paymentStatus = paymentStatus;
+        if (serviceId && Types.ObjectId.isValid(serviceId as string)) {
+            query.service = serviceId;
+        }
 
-        const skip = (Number(page) - 1) * Number(limit);
+        if (date) {
+            const targetDate = new Date(date as string);
+            if (!isNaN(targetDate.getTime())) {
+                const nextDay = new Date(targetDate);
+                nextDay.setDate(nextDay.getDate() + 1);
+                query.bookingDate = { $gte: targetDate, $lt: nextDay };
+            }
+        }
 
-        const bookings = await ServiceBooking.find(query)
-            .populate("serviceId")
-            .populate("userId", "fullName email")
-            .populate("adminId", "fullName email")
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(Number(limit))
-            .lean();
+        if (search) {
+            const regex = new RegExp(search as string, "i");
+            query.$or = [
+                { bookingReference: regex },
+                { customerName: regex },
+                { customerEmail: regex },
+                { customerPhone: regex },
+            ];
+        }
 
-        const total = await ServiceBooking.countDocuments(query);
+        const pageNum = Math.max(parseInt(page as string, 10), 1);
+        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [bookings, total] = await Promise.all([
+            ServiceBooking.find(query)
+                .populate("service")
+                .populate("user", "fullName email phone")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limitNum)
+                .lean(),
+            ServiceBooking.countDocuments(query),
+        ]);
 
         return res.status(200).json({
             message: "Service bookings fetched successfully",
             bookings,
             pagination: {
-                page: Number(page),
-                limit: Number(limit),
-                totalRecords: total,
-                totalPages: Math.ceil(total / Number(limit)),
+                page: pageNum,
+                limit: limitNum,
+                totalDbRecord: total,
+                totalPages: Math.ceil(total / limitNum),
             },
         });
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
+// ----------------------
+// Get My Service Bookings (Customer)
+// ----------------------
 export const getMyServiceBookings: RequestHandler = async (req, res, next) => {
     try {
-        const userId = (req.user as IUser)?._id;
+        const userId = (req as any).user?._id;
 
-        const bookings = await ServiceBooking.find({ userId })
-            .populate("serviceId")
+        if (!userId) {
+            return res.status(401).json({ message: "Authentication required to view your bookings." });
+        }
+
+        const bookings = await ServiceBooking.find({ user: userId })
+            .populate("service")
             .sort({ createdAt: -1 })
             .lean();
 
@@ -199,45 +337,38 @@ export const getMyServiceBookings: RequestHandler = async (req, res, next) => {
             message: "Your service bookings fetched successfully",
             bookings,
         });
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-export const getMyServiceBookingById: RequestHandler = async (
-    req,
-    res,
-    next
-) => {
-    const { id } = req.params;
-    const user = req.user as IUser | undefined;
-
-    if (!Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid booking ID" });
-    }
-
+// ----------------------
+// Get Service Booking by ID (Admin or Owner)
+// ----------------------
+export const getServiceBookingById: RequestHandler = async (req, res, next) => {
     try {
-        const booking = await ServiceBooking.findById(id)
-            .populate("serviceId")
-            .populate("userId", "fullName email")
-            .populate("adminId", "fullName email role");
+        const { id } = req.params;
+        const currentUserId = (req as any).user?._id?.toString();
+        const isAdmin = Boolean((req as any).admin);
 
-        if (!booking) {
-            return res.status(404).json({
-                message: "Service booking not found",
-            });
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID." });
         }
 
-        // Enforce ownership ONLY for users
-        if (user) {
-            const bookingUserId =
-                typeof booking.userId === "object"
-                    ? booking.userId._id
-                    : booking.userId;
+        const booking = await ServiceBooking.findById(id)
+            .populate("service")
+            .populate("user", "fullName email phone");
 
-            if (bookingUserId?.toString() !== (user as any)._id.toString()) {
+        if (!booking) {
+            return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        // Ownership check: if ordinary user, verify ownership
+        if (!isAdmin) {
+            const bookingUserId = booking.user ? booking.user._id?.toString() || booking.user.toString() : null;
+            if (!currentUserId || bookingUserId !== currentUserId) {
                 return res.status(403).json({
-                    message: "You don't have permission to view this booking",
+                    message: "Access forbidden: You do not have permission to view this booking.",
                 });
             }
         }
@@ -245,63 +376,176 @@ export const getMyServiceBookingById: RequestHandler = async (
         return res.status(200).json({
             message: "Service booking fetched successfully",
             booking,
+            data: booking,
         });
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-export const updateServiceBookingStatus: RequestHandler = async (
-    req,
-    res,
-    next
-) => {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    if (!Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid booking ID" });
-    }
-
-    const allowedStatuses = [
-        "pending",
-        "confirmed",
-        "in-progress",
-        "completed",
-        "cancelled",
-    ];
-
-    if (!allowedStatuses.includes(status)) {
-        return res.status(400).json({
-            message: "Invalid booking status",
-        });
-    }
-
+// ----------------------
+// Update Service Booking Status (Admin)
+// ----------------------
+export const updateServiceBookingStatus: RequestHandler = async (req, res, next) => {
     try {
-        const booking = await ServiceBooking.findById(id);
+        const { id } = req.params;
+        const { status } = req.body;
 
-        if (!booking) {
-            return res.status(404).json({
-                message: "Service booking not found",
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID." });
+        }
+
+        if (!status || !SERVICE_BOOKING_STATUSES.includes(status)) {
+            return res.status(400).json({
+                message: `Status is required and must be one of: ${SERVICE_BOOKING_STATUSES.join(", ")}`,
             });
         }
 
-        booking.status = status;
-        booking.adminId = req.admin?._id as Types.ObjectId; // track who updated it
+        const booking = await ServiceBooking.findByIdAndUpdate(
+            id,
+            { $set: { status } },
+            { new: true, runValidators: true }
+        )
+            .populate("service")
+            .populate("user", "fullName email phone");
 
+        if (!booking) {
+            return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        return res.status(200).json({
+            message: `Booking status updated to ${status}`,
+            booking,
+            data: booking,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Update Service Booking Payment Status (Admin)
+// ----------------------
+export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { paymentStatus } = req.body;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID." });
+        }
+
+        if (!paymentStatus || !SERVICE_PAYMENT_STATUSES.includes(paymentStatus)) {
+            return res.status(400).json({
+                message: `paymentStatus is required and must be one of: ${SERVICE_PAYMENT_STATUSES.join(", ")}`,
+            });
+        }
+
+        const booking = await ServiceBooking.findByIdAndUpdate(
+            id,
+            { $set: { paymentStatus } },
+            { new: true, runValidators: true }
+        )
+            .populate("service")
+            .populate("user", "fullName email phone");
+
+        if (!booking) {
+            return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        return res.status(200).json({
+            message: `Payment status updated to ${paymentStatus}`,
+            booking,
+            data: booking,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Update Service Booking Admin Notes (Admin)
+// ----------------------
+export const updateServiceBookingAdminNotes: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { adminNotes } = req.body;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID." });
+        }
+
+        const booking = await ServiceBooking.findByIdAndUpdate(
+            id,
+            { $set: { adminNotes: adminNotes ? String(adminNotes).trim() : "" } },
+            { new: true }
+        )
+            .populate("service")
+            .populate("user", "fullName email phone");
+
+        if (!booking) {
+            return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        return res.status(200).json({
+            message: "Admin notes updated successfully",
+            booking,
+            data: booking,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Cancel Service Booking (Customer)
+// ----------------------
+export const cancelServiceBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const currentUserId = (req as any).user?._id?.toString();
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID." });
+        }
+
+        const booking = await ServiceBooking.findById(id);
+        if (!booking) {
+            return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        // Verify ownership
+        const bookingUserId = booking.user?.toString();
+        if (!currentUserId || bookingUserId !== currentUserId) {
+            return res.status(403).json({
+                message: "Access forbidden: You do not have permission to cancel this booking.",
+            });
+        }
+
+        if (booking.status === "cancelled") {
+            return res.status(400).json({ message: "Booking is already cancelled." });
+        }
+
+        if (booking.status !== "pending") {
+            return res.status(400).json({
+                message: `Cannot cancel booking with status "${booking.status}". Only pending bookings may be cancelled online.`,
+            });
+        }
+
+        booking.status = "cancelled";
         await booking.save();
 
         const populated = await booking.populate([
-            { path: "serviceId" },
-            { path: "userId", select: "fullName email" },
-            { path: "adminId", select: "fullName email" },
+            { path: "service" },
+            { path: "user", select: "fullName email phone" },
         ]);
 
         return res.status(200).json({
-            message: "Booking status updated successfully",
+            message: "Service booking cancelled successfully",
             booking: populated,
+            data: populated,
         });
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };

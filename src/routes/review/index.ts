@@ -6,6 +6,7 @@ const router = Router();
 
 // GET reviews doesn't need auth (public can see reviews)
 router.get("/", getReviews);
+router.get("/all", getReviews);
 
 // POST and DELETE require the user to be logged in
 router.post("/create", requireAnyAuthRoleValidation, createReview);

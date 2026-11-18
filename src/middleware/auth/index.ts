@@ -108,6 +108,51 @@ export async function requireAnyAuthRoleValidation(
     }
 }
 
+export async function optionalAuthValidation(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return next();
+        }
+
+        const token = authHeader.split(" ")[1];
+        if (!token) return next();
+
+        // Try USER secret
+        try {
+            const decoded: any = jwt.verify(token, getEnv("JWT_SECRET"));
+            const user = await User.findById(decoded.id)
+                .populate("avatarUploadId")
+                .select("-password");
+
+            if (user) {
+                req.user = user.toObject({ getters: true });
+                return next();
+            }
+        } catch {}
+
+        // Try ADMIN secret
+        try {
+            const decoded: any = jwt.verify(token, getEnv("ADMIN_JWT_SECRET"));
+            const admin = await Admin.findById(decoded.id)
+                .select("-password");
+
+            if (admin && admin.status === "active") {
+                req.admin = admin.toObject({ getters: true });
+                return next();
+            }
+        } catch {}
+
+        return next();
+    } catch {
+        return next();
+    }
+}
+
 export async function requireAuthValidation(
     req: Request,
     res: Response,

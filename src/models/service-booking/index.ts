@@ -1,94 +1,148 @@
-import { Schema, model } from "mongoose";
-import { IServiceBooking } from "#src/types/service-booking.model";
+import {
+    IServiceBooking,
+    IServiceBookingItemSnapshot,
+    SERVICE_BOOKING_STATUSES,
+    SERVICE_PAYMENT_STATUSES,
+} from "#src/types/service-booking.model";
+import { Query, Schema, model } from "mongoose";
+
+const itemSnapshotSchema = new Schema<any>(
+    {
+        itemId: { type: Schema.Types.ObjectId, required: true },
+        name: { type: String, required: true },
+        category: { type: String, trim: true },
+        unitPrice: { type: Number, required: true, min: 0 },
+        price: { type: Number, min: 0 },
+        quantity: { type: Number, required: true, min: 1 },
+        total: { type: Number, required: true, min: 0 },
+        subtotal: { type: Number, min: 0 },
+    },
+    { _id: false }
+);
 
 const serviceBookingSchema = new Schema<IServiceBooking>(
     {
-        userId: { type: Schema.Types.ObjectId, ref: "User" },
-        adminId: { type: Schema.Types.ObjectId, ref: "Admin" },
+        bookingReference: {
+            type: String,
+            required: true,
+            unique: true,
+            trim: true,
+        },
 
-        serviceId: {
+        service: {
             type: Schema.Types.ObjectId,
             ref: "Service",
             required: true,
         },
 
-        date: {
-            type: Date,
-            required: true,
+        user: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
         },
 
-        startTime: { type: Date }, // "14:00"
-        endTime: { type: Date }, // "16:00"
+        customerName: {
+            type: String,
+            required: true,
+            trim: true,
+        },
 
-        numberOfPeople: { type: Number, min: 1 },
+        customerEmail: {
+            type: String,
+            required: true,
+            trim: true,
+            lowercase: true,
+        },
+
+        customerPhone: {
+            type: String,
+            required: true,
+            trim: true,
+        },
 
         items: {
-            type: [
-                {
-                    itemId: {
-                        type: Schema.Types.ObjectId,
-                        required: true,
-                    },
-                    quantity: {
-                        type: Number,
-                        required: true,
-                        min: 1,
-                    },
-                    price: {
-                        type: Number,
-                        required: true, // snapshot price
-                    },
-                },
-            ],
+            type: [itemSnapshotSchema],
             default: [],
         },
 
-        amount: { type: Number }, // calculated backend
+        bookingDate: { type: Date },
+        bookingTime: { type: String, trim: true },
+
+        bookingDetails: {
+            type: Schema.Types.Mixed,
+            default: {},
+        },
+
+        specialRequests: { type: String, trim: true },
+
+        totalAmount: {
+            type: Number,
+            required: true,
+            min: 0,
+            default: 0,
+        },
+
+        amount: {
+            type: Number,
+            min: 0,
+            default: 0,
+        },
 
         status: {
             type: String,
-            enum: [
-                "pending",
-                "confirmed",
-                "in-progress",
-                "completed",
-                "cancelled",
-            ],
+            enum: SERVICE_BOOKING_STATUSES,
+            required: true,
             default: "pending",
         },
 
         paymentStatus: {
             type: String,
-            enum: ["paid", "not-paid", "failed"],
-            default: "not-paid",
+            enum: SERVICE_PAYMENT_STATUSES,
+            required: true,
+            default: "pending",
         },
 
-        notes: { type: String },
+        adminNotes: { type: String, trim: true },
+
+        isDeleted: { type: Boolean, default: false },
     },
-    { timestamps: true },
+    {
+        timestamps: true,
+        toJSON: { virtuals: true },
+        toObject: { virtuals: true },
+    }
 );
 
+serviceBookingSchema.virtual("selectedItems").get(function () {
+    return this.items;
+});
+
+serviceBookingSchema.virtual("serviceId").get(function () {
+    return this.service;
+});
+
+// Sync amount and totalAmount
 serviceBookingSchema.pre("validate", function (next) {
-    const hasItems = Array.isArray(this.items) && this.items.length > 0;
-
-    const hasAnyTime = !!this.startTime || !!this.endTime;
-
-    // ❌ must have at least items OR time
-    if (!hasItems && !hasAnyTime) {
-        return next(new Error("Booking must include items or a service time."));
+    if (this.totalAmount !== undefined && this.amount === undefined) {
+        this.amount = this.totalAmount;
+    } else if (this.amount !== undefined && this.totalAmount === undefined) {
+        this.totalAmount = this.amount;
     }
-
-    // ❌ partial time booking
-    if (
-        (this.startTime && !this.endTime) ||
-        (!this.startTime && this.endTime)
-    ) {
-        return next(
-            new Error("Both startTime and endTime must be provided together."),
-        );
-    }
-
     next();
 });
+
+// Exclude deleted bookings by default
+serviceBookingSchema.pre(/^find/, function (this: Query<any, any>, next) {
+    if (this.getOptions().includeDeleted) {
+        return next();
+    }
+    this.where({ isDeleted: { $ne: true } });
+    next();
+});
+
+serviceBookingSchema.index({ bookingReference: 1 }, { unique: true });
+serviceBookingSchema.index({ service: 1 });
+serviceBookingSchema.index({ service: 1, bookingDate: 1 });
+serviceBookingSchema.index({ user: 1, createdAt: -1 });
+serviceBookingSchema.index({ status: 1, paymentStatus: 1 });
 
 export default model<IServiceBooking>("ServiceBooking", serviceBookingSchema);

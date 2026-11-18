@@ -1,122 +1,159 @@
-import Service from "#src/models/service";
-import Upload from "#src/models/upload";
 import { RequestHandler } from "express";
 import mongoose, { Types } from "mongoose";
+import Service from "#src/models/service";
+import ServiceBooking from "#src/models/service-booking";
+import Upload from "#src/models/upload";
 import { getOrCreateDefaultHotel } from "../hotel";
+import {
+    SERVICE_BOOKING_MODES,
+    SERVICE_PRICE_UNITS,
+    SERVICE_PRICING_MODES,
+    SERVICE_STATUSES,
+    ServiceBookingMode,
+    ServicePricingMode,
+    isValidBookingPricingCombination,
+} from "#src/types/service.model";
 
+// Helper to generate slug
+export function slugify(text: string): string {
+    return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+}
+
+// ----------------------
+// Create Service (Admin)
+// ----------------------
 export const createService: RequestHandler = async (req, res, next) => {
     try {
         const {
-            serviceType,
             name,
+            slug: userSlug,
             description,
+            category,
+            coverImage,
             images = [],
-            maxCapacity,
-            deliverable,
-            pricePerHour,
-            pricePerDay,
             items = [],
+            status = "draft",
+            sortOrder = 0,
+            bookingMode,
+            pricingMode,
+            price,
+            priceUnit,
         } = req.body;
 
-        // --- BASIC VALIDATION ---
-        if (
-            !serviceType ||
-            !name ||
-            !Array.isArray(images) ||
-            images.length === 0
-        ) {
+        // 1. Basic required fields validation
+        if (!name || !description || !coverImage || !bookingMode || !pricingMode) {
             return res.status(400).json({
-                message:
-                    "serviceType, name, and at least one image are required",
+                message: "Missing required fields: name, description, coverImage, bookingMode, and pricingMode are required.",
             });
         }
 
+        // 2. Validate Enums
+        if (!SERVICE_BOOKING_MODES.includes(bookingMode)) {
+            return res.status(400).json({
+                message: `Invalid bookingMode. Allowed: ${SERVICE_BOOKING_MODES.join(", ")}`,
+            });
+        }
+
+        if (!SERVICE_PRICING_MODES.includes(pricingMode)) {
+            return res.status(400).json({
+                message: `Invalid pricingMode. Allowed: ${SERVICE_PRICING_MODES.join(", ")}`,
+            });
+        }
+
+        if (status && !SERVICE_STATUSES.includes(status)) {
+            return res.status(400).json({
+                message: `Invalid status. Allowed: ${SERVICE_STATUSES.join(", ")}`,
+            });
+        }
+
+        // 3. Compatibility check
+        if (!isValidBookingPricingCombination(bookingMode as ServiceBookingMode, pricingMode as ServicePricingMode)) {
+            return res.status(400).json({
+                message: `Incompatible bookingMode "${bookingMode}" and pricingMode "${pricingMode}".`,
+            });
+        }
+
+        // 4. Validate fixed price rules
+        if (pricingMode === "fixed") {
+            if (typeof price !== "number" || price < 0) {
+                return res.status(400).json({
+                    message: "Price is required and must be >= 0 when pricingMode is 'fixed'.",
+                });
+            }
+            if (!priceUnit || !SERVICE_PRICE_UNITS.includes(priceUnit)) {
+                return res.status(400).json({
+                    message: `priceUnit is required and must be one of: ${SERVICE_PRICE_UNITS.join(", ")} when pricingMode is 'fixed'.`,
+                });
+            }
+        }
+
+        // 5. Slug validation & uniqueness
+        const finalSlug = slugify(userSlug || name);
+        if (!finalSlug) {
+            return res.status(400).json({ message: "Unable to generate a valid slug from service name." });
+        }
+
+        const existingService = await Service.findOne({ slug: finalSlug });
+        if (existingService) {
+            return res.status(400).json({
+                message: `Service with slug "${finalSlug}" already exists.`,
+            });
+        }
+
+        // 6. Validate items if provided
+        if (Array.isArray(items)) {
+            for (const item of items) {
+                if (!item.name || typeof item.name !== "string" || !item.name.trim()) {
+                    return res.status(400).json({ message: "Every service item must have a valid name." });
+                }
+                if (pricingMode === "per_item" && (typeof item.price !== "number" || item.price < 0)) {
+                    return res.status(400).json({
+                        message: `Item "${item.name}" must have a valid price >= 0 for per_item pricing mode.`,
+                    });
+                }
+            }
+        }
+
+        // 7. Resolve hotel
         const hotel = await getOrCreateDefaultHotel();
 
-        /**
-         * ==========================
-         * VALIDATE SERVICE IMAGES
-         * ==========================
-         */
-        const invalidImageIds = images.filter(
-            (id: string) => !mongoose.isValidObjectId(id)
-        );
-
-        if (invalidImageIds.length > 0) {
-            return res.status(400).json({
-                message: "Invalid service image IDs",
-                invalidImageIds,
-            });
-        }
-
-        const existingImages = await Upload.find({
-            _id: { $in: images },
-        });
-
-        if (existingImages.length !== images.length) {
-            return res.status(400).json({
-                message: "One or more service images do not exist",
-            });
-        }
-
-        /**
-         * ==========================
-         * VALIDATE ITEM IMAGES
-         * ==========================
-         */
-        const itemImageIds = items
-            .map((item: any) => item.image)
-            .filter(Boolean);
-
-        if (itemImageIds.length > 0) {
-            const invalidItemImages = itemImageIds.filter(
-                (id: string) => !mongoose.isValidObjectId(id)
-            );
-
-            if (invalidItemImages.length > 0) {
-                return res.status(400).json({
-                    message: "Invalid item image IDs",
-                    invalidItemImages,
-                });
-            }
-
-            const existingItemImages = await Upload.find({
-                _id: { $in: itemImageIds },
-            });
-
-            if (existingItemImages.length !== itemImageIds.length) {
-                return res.status(400).json({
-                    message: "One or more item images do not exist",
-                });
-            }
-        }
-
-        /**
-         * ==========================
-         * CREATE SERVICE
-         * ==========================
-         */
+        // 8. Create Service
         const service = await Service.create({
-            hotelId: hotel._id,
-            serviceType,
-            name,
+            name: name.trim(),
+            slug: finalSlug,
             description,
+            category: category ? category.trim() : undefined,
+            coverImage,
             images,
-            maxCapacity,
-            deliverable,
-            pricePerHour,
-            pricePerDay,
-            items,
+            items: items.map((item: any) => ({
+                _id: new Types.ObjectId(),
+                name: item.name.trim(),
+                description: item.description?.trim(),
+                image: item.image,
+                price: typeof item.price === "number" ? item.price : 0,
+                isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
+            })),
+            status,
+            sortOrder: Number(sortOrder) || 0,
+            bookingMode,
+            pricingMode,
+            price: pricingMode === "fixed" ? price : undefined,
+            priceUnit: pricingMode === "fixed" ? priceUnit : undefined,
+            hotelId: hotel?._id,
         });
 
         const populated = await service.populate([
             { path: "images" },
-            { path: "items.image" },
             { path: "hotelId" },
         ]);
 
         return res.status(201).json({
             message: "Service created successfully",
+            service: populated,
             data: populated,
         });
     } catch (error) {
@@ -125,33 +162,62 @@ export const createService: RequestHandler = async (req, res, next) => {
     }
 };
 
-export const getServices: RequestHandler = async (req, res, next) => {
+// ----------------------
+// Get All Active Services (Public)
+// ----------------------
+export const getActiveServices: RequestHandler = async (req, res, next) => {
     try {
-        const { hotelId, page = 1, limit = 50 } = req.query;
+        const { category, search, page = 1, limit = 50 } = req.query;
 
-        const query: any = {};
-        if (hotelId) query.hotelId = hotelId;
+        // Public only sees active services
+        const query: any = { status: "active" };
 
-        const skip = (Number(page) - 1) * Number(limit);
+        if (category) {
+            query.category = { $regex: new RegExp(category as string, "i") };
+        }
 
-        const services = await Service.find(query)
-            .populate("image")
-            .populate("items.image")
-            .populate("hotelId")
-            .skip(skip)
-            .limit(Number(limit))
-            .lean();
+        if (search) {
+            query.$or = [
+                { name: { $regex: new RegExp(search as string, "i") } },
+                { description: { $regex: new RegExp(search as string, "i") } },
+                { category: { $regex: new RegExp(search as string, "i") } },
+            ];
+        }
 
-        const total = await Service.countDocuments(query);
+        const pageNum = Math.max(parseInt(page as string, 10), 1);
+        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [services, total] = await Promise.all([
+            Service.find(query)
+                .populate("images")
+                .populate("hotelId")
+                .sort({ sortOrder: 1, createdAt: -1 })
+                .skip(skip)
+                .limit(limitNum)
+                .lean(),
+            Service.countDocuments(query),
+        ]);
+
+        const sanitizedServices = services.map((s: any) => {
+            if (Array.isArray(s.items)) {
+                return {
+                    ...s,
+                    items: s.items.filter((item: any) => item.isActive),
+                };
+            }
+            return s;
+        });
 
         return res.status(200).json({
-            message: "Services fetched successfully",
-            data: services,
+            message: "Active services fetched successfully",
+            services: sanitizedServices,
+            data: sanitizedServices,
             pagination: {
-                page: Number(page),
-                limit: Number(limit),
+                page: pageNum,
+                limit: limitNum,
                 totalDbRecord: total,
-                totalPages: Math.ceil(total / Number(limit)),
+                totalPages: Math.ceil(total / limitNum),
             },
         });
     } catch (error) {
@@ -159,28 +225,37 @@ export const getServices: RequestHandler = async (req, res, next) => {
     }
 };
 
-export const getServiceById: RequestHandler = async (req, res, next) => {
-    const { id } = req.params;
-
-    if (!Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid service ID" });
-    }
-
+// ----------------------
+// Get Active Service by Slug (Public)
+// ----------------------
+export const getActiveServiceBySlug: RequestHandler = async (req, res, next) => {
     try {
-        const service = await Service.findById(id)
-            .populate("image")
-            .populate("items.image")
+        const { slug } = req.params;
+
+        if (!slug) {
+            return res.status(400).json({ message: "Slug is required" });
+        }
+
+        // Only active services are accessible publicly
+        const service = await Service.findOne({ slug: slug.toLowerCase(), status: "active" })
+            .populate("images")
             .populate("hotelId")
             .lean();
 
         if (!service) {
             return res.status(404).json({
-                message: "Service not found",
+                message: "Service not found or not currently active",
             });
+        }
+
+        // Filter out inactive items for public view
+        if (Array.isArray(service.items)) {
+            service.items = service.items.filter((item: any) => item.isActive);
         }
 
         return res.status(200).json({
             message: "Service fetched successfully",
+            service,
             data: service,
         });
     } catch (error) {
@@ -188,93 +263,205 @@ export const getServiceById: RequestHandler = async (req, res, next) => {
     }
 };
 
-export const updateService: RequestHandler = async (req, res, next) => {
-    const { id } = req.params;
-
-    if (!Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid service ID" });
-    }
-
+// ----------------------
+// Get Service by ID
+// ----------------------
+export const getServiceById: RequestHandler = async (req, res, next) => {
     try {
+        const { id } = req.params;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid service ID" });
+        }
+
+        const service = await Service.findById(id)
+            .populate("images")
+            .populate("hotelId")
+            .lean();
+
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        // If not admin, hide if not active
+        if (!(req as any).admin && service.status !== "active") {
+            return res.status(404).json({ message: "Service not found or inactive" });
+        }
+
+        return res.status(200).json({
+            message: "Service fetched successfully",
+            service,
+            data: service,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Get All Services (Admin - includes draft, active, inactive)
+// ----------------------
+export const getAllServicesAdmin: RequestHandler = async (req, res, next) => {
+    try {
+        const { status, category, search, page = 1, limit = 50 } = req.query;
+
+        const query: any = {};
+        if (status) query.status = status;
+        if (category) query.category = { $regex: new RegExp(category as string, "i") };
+        if (search) {
+            query.$or = [
+                { name: { $regex: new RegExp(search as string, "i") } },
+                { description: { $regex: new RegExp(search as string, "i") } },
+            ];
+        }
+
+        const pageNum = Math.max(parseInt(page as string, 10), 1);
+        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const skip = (pageNum - 1) * limitNum;
+
+        const [services, total] = await Promise.all([
+            Service.find(query)
+                .populate("images")
+                .populate("hotelId")
+                .sort({ sortOrder: 1, createdAt: -1 })
+                .skip(skip)
+                .limit(limitNum)
+                .lean(),
+            Service.countDocuments(query),
+        ]);
+
+        return res.status(200).json({
+            message: "All services fetched successfully",
+            services,
+            pagination: {
+                page: pageNum,
+                limit: limitNum,
+                totalDbRecord: total,
+                totalPages: Math.ceil(total / limitNum),
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Update Service (Admin)
+// ----------------------
+export const updateService: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid service ID" });
+        }
+
         const service = await Service.findById(id);
         if (!service) {
             return res.status(404).json({ message: "Service not found" });
         }
 
         const {
-            serviceType,
             name,
+            slug: userSlug,
             description,
+            category,
+            coverImage,
             images,
-            maxCapacity,
-            deliverable,
-            pricePerHour,
-            pricePerDay,
             items,
-            isActive,
+            status,
+            sortOrder,
+            bookingMode,
+            pricingMode,
+            price,
+            priceUnit,
         } = req.body;
 
-        // --- service images ---
-        if (images) {
-            const invalidIds = images.filter(
-                (id: string) => !mongoose.isValidObjectId(id)
-            );
+        const newBookingMode = bookingMode || service.bookingMode;
+        const newPricingMode = pricingMode || service.pricingMode;
 
-            if (invalidIds.length) {
-                return res.status(400).json({
-                    message: "Invalid service image IDs",
-                    invalidIds,
-                });
-            }
-
-            const uploads = await Upload.find({ _id: { $in: images } });
-            if (uploads.length !== images.length) {
-                return res.status(400).json({
-                    message: "One or more service images do not exist",
-                });
-            }
-
-            service.images = images;
+        // Compatibility check
+        if (!isValidBookingPricingCombination(newBookingMode, newPricingMode)) {
+            return res.status(400).json({
+                message: `Incompatible bookingMode "${newBookingMode}" and pricingMode "${newPricingMode}".`,
+            });
         }
 
-        // --- item images ---
-        if (items) {
-            const itemImageIds = items.map((i: any) => i.image).filter(Boolean);
+        if (newPricingMode === "fixed") {
+            const finalPrice = price !== undefined ? price : service.price;
+            const finalUnit = priceUnit || service.priceUnit;
 
-            if (itemImageIds.length) {
-                const existing = await Upload.find({
-                    _id: { $in: itemImageIds },
+            if (typeof finalPrice !== "number" || finalPrice < 0) {
+                return res.status(400).json({
+                    message: "Price is required and must be >= 0 when pricingMode is 'fixed'.",
                 });
+            }
+            if (!finalUnit || !SERVICE_PRICE_UNITS.includes(finalUnit)) {
+                return res.status(400).json({
+                    message: `Valid priceUnit is required for fixed pricing mode (${SERVICE_PRICE_UNITS.join(", ")}).`,
+                });
+            }
 
-                if (existing.length !== itemImageIds.length) {
+            service.price = finalPrice;
+            service.priceUnit = finalUnit;
+        } else {
+            service.price = undefined;
+            service.priceUnit = undefined;
+        }
+
+        // Slug change validation
+        if (userSlug || (name && name !== service.name)) {
+            const candidateSlug = slugify(userSlug || name);
+            if (candidateSlug !== service.slug) {
+                const conflict = await Service.findOne({ slug: candidateSlug, _id: { $ne: id } });
+                if (conflict) {
                     return res.status(400).json({
-                        message: "One or more item images do not exist",
+                        message: `Service with slug "${candidateSlug}" already exists.`,
                     });
                 }
+                service.slug = candidateSlug;
             }
-
-            service.items = items;
         }
 
-        if (serviceType) service.serviceType = serviceType;
-        if (name) service.name = name;
-        if (description !== undefined) service.description = description;
-        if (maxCapacity !== undefined) service.maxCapacity = maxCapacity;
-        if (typeof deliverable === "boolean") service.deliverable = deliverable;
-        if (pricePerHour !== undefined) service.pricePerHour = pricePerHour;
-        if (pricePerDay !== undefined) service.pricePerDay = pricePerDay;
-        if (typeof isActive === "boolean") service.isActive = isActive;
+        if (name) service.name = name.trim();
+        if (description) service.description = description;
+        if (category !== undefined) service.category = category ? category.trim() : undefined;
+        if (coverImage) service.coverImage = coverImage;
+        if (images !== undefined) service.images = images;
+        if (status) {
+            if (!SERVICE_STATUSES.includes(status)) {
+                return res.status(400).json({
+                    message: `Invalid status. Allowed: ${SERVICE_STATUSES.join(", ")}`,
+                });
+            }
+            service.status = status;
+        }
+        if (sortOrder !== undefined) service.sortOrder = Number(sortOrder) || 0;
+        service.bookingMode = newBookingMode;
+        service.pricingMode = newPricingMode;
 
-        await service.save(); // triggers pricing validation
+        // If items are provided, update embedded items
+        if (items !== undefined && Array.isArray(items)) {
+            service.items = items.map((item: any) => ({
+                _id: item._id && Types.ObjectId.isValid(item._id) ? new Types.ObjectId(item._id) : new Types.ObjectId(),
+                name: item.name ? item.name.trim() : "Untitled Item",
+                description: item.description?.trim(),
+                image: item.image,
+                price: typeof item.price === "number" ? item.price : 0,
+                isActive: item.isActive !== undefined ? Boolean(item.isActive) : (item.isAvailable !== undefined ? Boolean(item.isAvailable) : true),
+            })) as any;
+        }
+
+        await service.save();
 
         const populated = await service.populate([
             { path: "images" },
-            { path: "items.image" },
             { path: "hotelId" },
         ]);
 
         return res.status(200).json({
             message: "Service updated successfully",
+            service: populated,
             data: populated,
         });
     } catch (error) {
@@ -283,24 +470,239 @@ export const updateService: RequestHandler = async (req, res, next) => {
     }
 };
 
-export const disableService: RequestHandler = async (req, res, next) => {
-    const { id } = req.params;
-
-    if (!Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid service ID" });
-    }
-
+// ----------------------
+// Update Service Status (Admin)
+// ----------------------
+export const updateServiceStatus: RequestHandler = async (req, res, next) => {
     try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid service ID" });
+        }
+
+        if (!status || !SERVICE_STATUSES.includes(status)) {
+            return res.status(400).json({
+                message: `Status is required and must be one of: ${SERVICE_STATUSES.join(", ")}`,
+            });
+        }
+
+        const service = await Service.findByIdAndUpdate(
+            id,
+            { $set: { status } },
+            { new: true, runValidators: true }
+        ).populate("images");
+
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        return res.status(200).json({
+            message: `Service status updated to ${status}`,
+            service,
+            data: service,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Delete or Archive Service (Admin)
+// ----------------------
+export const deleteService: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid service ID" });
+        }
+
         const service = await Service.findById(id);
         if (!service) {
             return res.status(404).json({ message: "Service not found" });
         }
 
-        service.isActive = false;
+        // Data integrity check: check if any service bookings reference this service
+        const bookingsCount = await ServiceBooking.countDocuments({ service: id });
+
+        if (bookingsCount > 0) {
+            // Cannot permanently delete because historical bookings reference it -> set to inactive
+            service.status = "inactive";
+            await service.save();
+
+            return res.status(200).json({
+                message: `Service has ${bookingsCount} existing booking(s). It has been safely archived and marked as inactive to protect historical booking records.`,
+                action: "archived",
+                service,
+                data: service,
+            });
+        }
+
+        // No bookings reference it -> safe to permanently delete
+        await Service.findByIdAndDelete(id);
+
+        return res.status(200).json({
+            message: "Service deleted successfully",
+            action: "deleted",
+            id,
+            data: { id },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Embedded Items Management
+// ----------------------
+export const addServiceItem: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { name, description, image, price, isActive, isAvailable } = req.body;
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid service ID" });
+        }
+
+        if (!name || typeof name !== "string" || !name.trim()) {
+            return res.status(400).json({ message: "Item name is required." });
+        }
+
+        const service = await Service.findById(id);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        const effectiveActive = isActive !== undefined ? Boolean(isActive) : (isAvailable !== undefined ? Boolean(isAvailable) : true);
+
+        const newItem = {
+            _id: new Types.ObjectId(),
+            name: name.trim(),
+            description: description?.trim(),
+            image,
+            price: typeof price === "number" ? price : 0,
+            isActive: effectiveActive,
+        };
+
+        service.items = service.items || [];
+        service.items.push(newItem as any);
+        await service.save();
+
+        return res.status(201).json({
+            message: "Item added to service successfully",
+            item: newItem,
+            service,
+            data: service,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const updateServiceItem: RequestHandler = async (req, res, next) => {
+    try {
+        const { id, itemId } = req.params;
+        const { name, description, image, price, isActive } = req.body;
+
+        if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(itemId)) {
+            return res.status(400).json({ message: "Invalid service or item ID" });
+        }
+
+        const service = await Service.findById(id);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        const item = service.items?.find((i: any) => i._id.toString() === itemId);
+        if (!item) {
+            return res.status(404).json({ message: "Service item not found" });
+        }
+
+        if (name) item.name = name.trim();
+        if (description !== undefined) item.description = description?.trim();
+        if (image !== undefined) item.image = image;
+        if (price !== undefined) {
+            if (typeof price !== "number" || price < 0) {
+                return res.status(400).json({ message: "Item price must be a valid number >= 0" });
+            }
+            item.price = price;
+        }
+        if (isActive !== undefined) item.isActive = Boolean(isActive);
+
         await service.save();
 
         return res.status(200).json({
-            message: "Service disabled successfully",
+            message: "Service item updated successfully",
+            item,
+            service,
+            data: service,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const toggleServiceItemStatus: RequestHandler = async (req, res, next) => {
+    try {
+        const { id, itemId } = req.params;
+        const { isActive, isAvailable } = req.body;
+
+        if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(itemId)) {
+            return res.status(400).json({ message: "Invalid service or item ID" });
+        }
+
+        const service = await Service.findById(id);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        const item = service.items?.find((i: any) => i._id.toString() === itemId);
+        if (!item) {
+            return res.status(404).json({ message: "Service item not found" });
+        }
+
+        const newActive = isActive !== undefined ? Boolean(isActive) : (isAvailable !== undefined ? Boolean(isAvailable) : !item.isActive);
+        item.isActive = newActive;
+        await service.save();
+
+        return res.status(200).json({
+            message: `Service item ${item.isActive ? "activated" : "deactivated"} successfully`,
+            item,
+            service,
+            data: service,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const removeServiceItem: RequestHandler = async (req, res, next) => {
+    try {
+        const { id, itemId } = req.params;
+
+        if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(itemId)) {
+            return res.status(400).json({ message: "Invalid service or item ID" });
+        }
+
+        const service = await Service.findById(id);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+
+        const itemIndex = service.items?.findIndex((i: any) => i._id.toString() === itemId);
+        if (itemIndex === undefined || itemIndex === -1) {
+            return res.status(404).json({ message: "Service item not found" });
+        }
+
+        service.items?.splice(itemIndex, 1);
+        await service.save();
+
+        return res.status(200).json({
+            message: "Service item removed successfully",
+            service,
+            data: service,
         });
     } catch (error) {
         next(error);
