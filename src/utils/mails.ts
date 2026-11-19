@@ -50,7 +50,7 @@ export async function sendBookingReminderEmail(
 ) {
     const templatePath = path.join(
         __dirname,
-        "../../templates/booking-reminder.html",
+        "../templates/booking-reminder.html",
     );
 
     let html = fs.readFileSync(templatePath, "utf8");
