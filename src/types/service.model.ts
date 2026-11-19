@@ -107,6 +107,7 @@ export interface IService extends Document {
     category?: string;
     coverImage: Types.ObjectId | IUploadTypes;
     images?: (Types.ObjectId | IUploadTypes)[];
+    amenities: string[]; // ["High-Speed Wi-Fi", "Air Conditioning", "Refreshments"]
     items?: IServiceItem[];
     status: ServiceStatus;
     sortOrder?: number;

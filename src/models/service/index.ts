@@ -42,6 +42,7 @@ const serviceSchema = new Schema<IService>(
             },
         ],
         items: { type: [serviceItemSchema], default: [] },
+        amenities: { type: [String], default: [] },
 
         status: {
             type: String,

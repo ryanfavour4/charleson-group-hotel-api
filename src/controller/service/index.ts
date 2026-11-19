@@ -53,6 +53,7 @@ export const createService: RequestHandler = async (req, res, next) => {
             pricingMode,
             price,
             priceUnit,
+            amenities = [],
         } = req.body;
 
         // 1. Basic required fields validation
@@ -174,10 +175,21 @@ export const createService: RequestHandler = async (req, res, next) => {
             });
         }
 
-        // 8. Resolve hotel
+        // 8. Process amenities
+        let processedAmenities: string[] = [];
+        if (amenities !== undefined) {
+            if (!Array.isArray(amenities)) {
+                return res.status(400).json({ message: "Amenities must be an array of strings." });
+            }
+            processedAmenities = amenities
+                .filter((a: any) => typeof a === "string" && a.trim().length > 0)
+                .map((a: string) => a.trim());
+        }
+
+        // 9. Resolve hotel
         const hotel = await getOrCreateDefaultHotel();
 
-        // 9. Create Service with Upload references
+        // 10. Create Service with Upload references
         const service = await Service.create({
             name: name.trim(),
             slug: finalSlug,
@@ -185,6 +197,7 @@ export const createService: RequestHandler = async (req, res, next) => {
             category: category ? category.trim() : undefined,
             coverImage: new Types.ObjectId(coverId),
             images: galleryIds.map((id) => new Types.ObjectId(id)),
+            amenities: processedAmenities,
             items: items.map((item: any) => {
                 const itImgId = extractUploadId(item.image);
                 return {
@@ -300,12 +313,22 @@ export const getActiveServiceBySlug: RequestHandler = async (req, res, next) => 
         }
 
         // Only active services are accessible publicly
-        const service = await Service.findOne({ slug: slug.toLowerCase(), status: "active" })
+        const normalizedSlug = slug.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
+        let service = await Service.findOne({ slug: slug.toLowerCase(), status: "active" })
             .populate("coverImage")
             .populate("images")
             .populate("items.image")
             .populate("hotelId")
             .lean();
+
+        if (!service && normalizedSlug !== slug.toLowerCase()) {
+            service = await Service.findOne({ slug: normalizedSlug, status: "active" })
+                .populate("coverImage")
+                .populate("images")
+                .populate("items.image")
+                .populate("hotelId")
+                .lean();
+        }
 
         if (!service) {
             return res.status(404).json({
@@ -444,6 +467,7 @@ export const updateService: RequestHandler = async (req, res, next) => {
             pricingMode,
             price,
             priceUnit,
+            amenities,
         } = req.body;
 
         const newBookingMode = bookingMode || service.bookingMode;
@@ -580,6 +604,14 @@ export const updateService: RequestHandler = async (req, res, next) => {
         if (newCoverId) service.coverImage = newCoverId as any;
         if (newGalleryIds !== undefined) service.images = newGalleryIds as any;
         if (newItems !== undefined) service.items = newItems as any;
+        if (amenities !== undefined) {
+            if (!Array.isArray(amenities)) {
+                return res.status(400).json({ message: "Amenities must be an array of strings." });
+            }
+            service.amenities = amenities
+                .filter((a: any) => typeof a === "string" && a.trim().length > 0)
+                .map((a: string) => a.trim());
+        }
         if (status) {
             if (!SERVICE_STATUSES.includes(status)) {
                 return res.status(400).json({
