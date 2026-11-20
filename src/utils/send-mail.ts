@@ -62,7 +62,7 @@ const resend = new Resend(getEnv("RESEND_API_KEY"));
 export default async function sendMail({ to, subject, html }: MailOptions) {
     try {
         const { data, error } = await resend.emails.send({
-            from: `Charleson Group <${getEnv("SMTP_USER")}>`,
+            from: `Charleson Luxury Hotel <${getEnv("SMTP_USER")}>`,
             to,
             subject,
             html,
