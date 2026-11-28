@@ -83,4 +83,9 @@ paymentSchema.pre("validate", function (next) {
     next();
 });
 
+// Indexes supporting room booking payment verification, service payment checks, and user payment history
+paymentSchema.index({ roomBookingId: 1, status: 1 });
+paymentSchema.index({ serviceBookingId: 1, status: 1 });
+paymentSchema.index({ userId: 1, createdAt: -1 });
+
 export default model<IPayment>("Payment", paymentSchema);

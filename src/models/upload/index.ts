@@ -28,5 +28,9 @@ const uploadSchema = new Schema<IUploadTypes>(
     { timestamps: true }
 );
 
+// Indexes supporting owner-based asset retrieval and unique public ID lookup
+uploadSchema.index({ ownerId: 1, createdAt: -1 });
+uploadSchema.index({ publicId: 1 }, { unique: true });
+
 const Upload = model<IUploadTypes>("Upload", uploadSchema);
 export default Upload;

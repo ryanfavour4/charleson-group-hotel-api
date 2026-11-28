@@ -18,6 +18,7 @@ export interface IAdmin extends Document {
     lastLoginIp: string;
     status?: "active" | "suspended" | "inactive";
     role?: "staff" | "admin" | "super-admin"; // <-- add this
+    isFirstAdmin?: boolean;
     // _id: string;
     // createdAt: Date;
     // updatedAt: Date;

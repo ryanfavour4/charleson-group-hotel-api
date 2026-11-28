@@ -483,8 +483,8 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
         }
 
         const allowedTransitions: Record<string, string[]> = {
-            pending: ["hold", "cancelled"],
-            hold: ["confirmed", "cancelled", "expired"],
+            pending: ["hold", "confirmed", "checked-in", "cancelled", "expired"],
+            hold: ["confirmed", "checked-in", "cancelled", "expired"],
             confirmed: ["checked-in", "cancelled", "no-show"],
             "checked-in": ["checked-out"],
             "checked-out": [],
@@ -492,6 +492,15 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             expired: [],
             "no-show": [],
         };
+
+        // Administrative override: Super Admin & Admin can correct accidental terminal entries
+        const isAdminOrSuper =
+            req.admin?.role === "admin" || req.admin?.role === "super-admin";
+
+        if (isAdminOrSuper) {
+            allowedTransitions["no-show"] = ["confirmed", "checked-in", "cancelled"];
+            allowedTransitions["checked-out"] = ["checked-in"];
+        }
 
         const allowedNext = allowedTransitions[booking.status] || [];
 

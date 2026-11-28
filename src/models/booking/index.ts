@@ -164,4 +164,10 @@ bookingSchema.pre(/^find/, function (this: Query<any, any>, next) {
     next();
 });
 
+// Indexes supporting room availability overlap checks, lifecycle cron jobs, and guest history
+bookingSchema.index({ roomId: 1, status: 1, checkInDate: 1, checkOutDate: 1 });
+bookingSchema.index({ status: 1, paymentStatus: 1, createdAt: 1 });
+bookingSchema.index({ status: 1, checkInDate: 1 });
+bookingSchema.index({ userId: 1, createdAt: -1 });
+
 export default model<IBooking>("Booking", bookingSchema);

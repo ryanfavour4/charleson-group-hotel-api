@@ -1,4 +1,5 @@
 import Booking from "#src/models/booking";
+import Payment from "#src/models/payment";
 import {
     sendActiveBookingReminderEmail,
     sendBookingReminderEmail,
@@ -8,27 +9,59 @@ import cron from "node-cron";
 // =========================
 // 1️⃣ Expire unpaid bookings
 // =========================
-const expirePendingBookings = async () => {
+export const expirePendingBookings = async () => {
     const now = new Date();
 
-    await Booking.updateMany(
-        {
-            status: "pending",
-            paymentStatus: "not-paid",
-            checkInDate: { $lt: now },
-        },
-        {
-            $set: { status: "expired" },
-        },
-    );
+    const candidates = await Booking.find({
+        status: "pending",
+        paymentStatus: { $ne: "paid" },
+        checkInDate: { $lt: now },
+    });
 
-    console.log("📌 Pending bookings expired");
+    let expiredCount = 0;
+
+    for (const booking of candidates) {
+        // Authoritative verification against Payment model:
+        // Do not expire if a successful payment exists
+        const hasSuccessfulPayment = await Payment.exists({
+            roomBookingId: booking._id,
+            status: "successful",
+        });
+
+        if (hasSuccessfulPayment) {
+            console.log(
+                `⚠️ Booking ${booking._id} is 'pending' but has a successful payment. Self-healing to 'confirmed' and 'paid'.`,
+            );
+            booking.paymentStatus = "paid";
+            booking.status = "confirmed";
+            await booking.save();
+            continue;
+        }
+
+        const result = await Booking.updateOne(
+            {
+                _id: booking._id,
+                status: "pending",
+                paymentStatus: { $ne: "paid" },
+            },
+            {
+                $set: { status: "expired" },
+            },
+        );
+
+        if (result.modifiedCount > 0) {
+            expiredCount++;
+        }
+    }
+
+    console.log(`📌 Pending bookings expired: ${expiredCount}`);
+    return expiredCount;
 };
 
 // =========================
 // 2️⃣ Mark no-show
 // =========================
-const markNoShows = async () => {
+export const markNoShows = async () => {
     const now = new Date();
 
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -49,22 +82,58 @@ const markNoShows = async () => {
 // =========================
 // 3️⃣ Cancel expired holds
 // =========================
-const cancelExpiredHolds = async () => {
+export const cancelExpiredHolds = async () => {
     const now = new Date();
 
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-    await Booking.updateMany(
-        {
-            status: "hold",
-            createdAt: { $lt: twentyFourHoursAgo },
-        },
-        {
-            $set: { status: "cancelled" },
-        },
-    );
+    // Only query holds where paymentStatus is NOT 'paid' and older than 24 hours
+    const candidates = await Booking.find({
+        status: "hold",
+        paymentStatus: { $ne: "paid" },
+        createdAt: { $lt: twentyFourHoursAgo },
+    });
 
-    console.log("🫸 Expired holds cancelled");
+    let cancelledCount = 0;
+
+    for (const booking of candidates) {
+        // Authoritative verification against Payment model:
+        // Double-check if any successful payment exists in payments collection
+        const hasSuccessfulPayment = await Payment.exists({
+            roomBookingId: booking._id,
+            status: "successful",
+        });
+
+        if (hasSuccessfulPayment) {
+            // Self-healing: booking was paid! Heal the booking rather than cancelling it
+            console.log(
+                `⚠️ Booking ${booking._id} has status 'hold' but has a successful payment. Self-healing to 'confirmed' and 'paid'.`,
+            );
+            booking.paymentStatus = "paid";
+            booking.status = "confirmed";
+            await booking.save();
+            continue;
+        }
+
+        // Atomic cancellation guarded by paymentStatus: { $ne: "paid" } and status: "hold"
+        const result = await Booking.updateOne(
+            {
+                _id: booking._id,
+                status: "hold",
+                paymentStatus: { $ne: "paid" },
+            },
+            {
+                $set: { status: "cancelled" },
+            },
+        );
+
+        if (result.modifiedCount > 0) {
+            cancelledCount++;
+        }
+    }
+
+    console.log(`🫸 Expired holds cancelled: ${cancelledCount}`);
+    return cancelledCount;
 };
 
 // =========================

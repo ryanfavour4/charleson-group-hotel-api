@@ -16,7 +16,7 @@ const router = Router();
 router.post(
     "/create",
     requireAdminAuthValidation,
-    requireRole("admin", "staff", "super-admin"),
+    requireRole("admin", "super-admin"),
     createRoomType,
 );
 
@@ -52,6 +52,11 @@ router.patch(
     acceptRejectPriceChange,
 );
 
-router.delete("/delete/:id", requireAdminAuthValidation, deleteRoomType);
+router.delete(
+    "/delete/:id",
+    requireAdminAuthValidation,
+    requireRole("super-admin"),
+    deleteRoomType,
+);
 
 export default router;

@@ -9,8 +9,9 @@ import ServiceBooking from "#src/models/service-booking";
 import mongoose, { Types } from "mongoose";
 import { getEnv } from "#src/utils/env";
 import { IUser } from "#src/types/user.model";
-import { PaymentFor, PaymentMethod } from "#src/types/payment.model";
+import { PaymentFor, PaymentMethod, PaymentStatus } from "#src/types/payment.model";
 import { getOrCreateDefaultHotel } from "../hotel";
+import genId from "#src/utils/nanoid";
 
 interface ICreatePaymentRecordDTO {
     amount?: number;
@@ -39,9 +40,6 @@ export const createPaymentRecord: RequestHandler<
     ICreatePaymentRecordDTO,
     unknown
 > = async (req, res, next) => {
-    const session = await Payment.startSession();
-    session.startTransaction();
-
     try {
         const adminId = (req.admin as any)?._id;
 
@@ -61,94 +59,178 @@ export const createPaymentRecord: RequestHandler<
             });
         }
 
-        const hotel = await getOrCreateDefaultHotel();
-        const reference = `CHARLESON-${Date.now()}`;
-
-        // Validate booking existence
-        let booking: any = null;
-        let serviceBooking: any = null;
-
-        if (roomBookingId) {
-            booking = await Booking.findById(roomBookingId).session(session);
-            if (!booking) {
-                throw new Error("Room booking not found.");
-            }
-            if (booking.paymentStatus === "paid") {
-                return res.status(400).json({
-                    message: "This booking has already been paid for.",
-                });
-            }
+        if (amount === undefined || isNaN(Number(amount)) || Number(amount) <= 0) {
+            return res.status(400).json({
+                message: "Invalid payment amount. Amount must be a positive number.",
+            });
         }
 
-        if (serviceBookingId) {
-            serviceBooking =
-                await ServiceBooking.findById(serviceBookingId).session(
-                    session,
-                );
-
-            if (!serviceBooking) {
-                throw new Error("Service booking not found.");
-            }
-            if (serviceBooking.paymentStatus === "paid") {
-                return res.status(400).json({
-                    message: "This service booking has already been paid for.",
-                });
-            }
+        if (roomBookingId && !Types.ObjectId.isValid(roomBookingId)) {
+            return res.status(400).json({ message: "Invalid roomBookingId format." });
         }
 
-        const payment = await Payment.create(
-            [
-                {
-                    hotelId: hotel._id,
-                    userId: undefined,
-                    adminId,
-                    paymentFor,
-                    roomBookingId,
-                    serviceBookingId,
-                    amount,
-                    method,
-                    reference,
-                    metadata,
-                    status: method === "cash" ? "successful" : "pending",
-                },
-            ],
-            { session },
-        );
+        if (serviceBookingId && !Types.ObjectId.isValid(serviceBookingId)) {
+            return res.status(400).json({ message: "Invalid serviceBookingId format." });
+        }
 
-        // 🔥 UPDATE BOOKING IF CASH (SUCCESSFUL)
-        if (method === "cash") {
-            if (booking) {
-                booking.paymentStatus = "paid";
+        // Bounded retry (up to 2 attempts) specifically for concurrent MongoDB write conflicts
+        // (e.g. if the background hold-expiry cron updates the booking at the exact same millisecond)
+        const maxRetries = 2;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            const session = await Payment.startSession();
+            session.startTransaction();
 
-                // Only confirm if it was pending
-                if (booking.status === "pending") {
-                    booking.status = "confirmed";
+            try {
+                const hotel = await getOrCreateDefaultHotel();
+                const reference = `CHARLESON-${Date.now()}-${genId()}`;
+
+                // Validate booking existence & state
+                let booking: any = null;
+                let serviceBooking: any = null;
+
+                if (roomBookingId) {
+                    booking = await Booking.findById(roomBookingId).session(session);
+                    if (!booking) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(404).json({ message: "Room booking not found." });
+                    }
+
+                    if (booking.paymentStatus === "paid") {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: "This booking has already been paid for.",
+                        });
+                    }
+
+                    if (booking.status === "cancelled" || booking.status === "expired") {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: `Cannot record payment for a ${booking.status} booking.`,
+                        });
+                    }
+
+                    // Duplicate payment check
+                    const existingSuccessfulPayment = await Payment.findOne({
+                        roomBookingId,
+                        status: "successful",
+                    }).session(session);
+
+                    if (existingSuccessfulPayment) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: "A successful payment has already been recorded for this booking.",
+                        });
+                    }
                 }
 
-                await booking.save({ session });
-            }
+                if (serviceBookingId) {
+                    serviceBooking =
+                        await ServiceBooking.findById(serviceBookingId).session(
+                            session,
+                        );
 
-            if (serviceBooking) {
-                serviceBooking.paymentStatus = "paid";
-                await serviceBooking.save({ session });
+                    if (!serviceBooking) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(404).json({ message: "Service booking not found." });
+                    }
+
+                    if (serviceBooking.paymentStatus === "paid") {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: "This service booking has already been paid for.",
+                        });
+                    }
+
+                    const existingServicePayment = await Payment.findOne({
+                        serviceBookingId,
+                        status: "successful",
+                    }).session(session);
+
+                    if (existingServicePayment) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: "A successful payment has already been recorded for this service booking.",
+                        });
+                    }
+                }
+
+                const isCash = method === "cash";
+                const paymentStatus: PaymentStatus = isCash ? "successful" : "pending";
+
+                const payment = await Payment.create(
+                    [
+                        {
+                            hotelId: hotel._id,
+                            userId: booking?.userId || serviceBooking?.userId,
+                            adminId,
+                            paymentFor,
+                            roomBookingId,
+                            serviceBookingId,
+                            amount: Number(amount),
+                            method,
+                            reference,
+                            metadata,
+                            status: paymentStatus,
+                            paidAt: isCash ? new Date() : undefined,
+                        },
+                    ],
+                    { session },
+                );
+
+                // Update booking status if cash payment succeeds
+                if (isCash) {
+                    if (booking) {
+                        booking.paymentStatus = "paid";
+
+                        // If booking is pending or hold, transition to confirmed
+                        if (booking.status === "pending" || booking.status === "hold") {
+                            booking.status = "confirmed";
+                        }
+                        // Preserve operational status if already checked-in or confirmed
+
+                        await booking.save({ session });
+                    }
+
+                    if (serviceBooking) {
+                        serviceBooking.paymentStatus = "paid";
+                        await serviceBooking.save({ session });
+                    }
+                }
+
+                await session.commitTransaction();
+
+                return res.status(201).json({
+                    success: true,
+                    data: payment[0],
+                });
+            } catch (innerErr: any) {
+                if (session.inTransaction()) {
+                    await session.abortTransaction().catch(() => {});
+                }
+
+                // If a transient write conflict occurred, retry once with a fresh session
+                // so the latest committed booking status is read and evaluated cleanly
+                const isWriteConflict =
+                    innerErr?.code === 112 ||
+                    innerErr?.codeName === "WriteConflict" ||
+                    innerErr?.hasErrorLabel?.("TransientTransactionError");
+
+                if (isWriteConflict && attempt < maxRetries) {
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                    continue;
+                }
+
+                throw innerErr;
+            } finally {
+                await session.endSession();
             }
         }
-
-        await session.commitTransaction();
-
-        return res.status(201).json({
-            success: true,
-            data: payment[0],
-        });
     } catch (err: any) {
-        await session.abortTransaction();
         console.error("createPaymentRecord error:", err);
-        return res.status(500).json({
+        return res.status(err.status || 500).json({
             success: false,
-            message: err.message,
+            message: err.message || "Failed to record payment",
         });
-    } finally {
-        session.endSession();
     }
 };
 

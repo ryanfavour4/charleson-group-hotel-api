@@ -40,7 +40,13 @@ export interface IRoomTypes extends Document {
         breakfastPrice?: number;
         dinnerPrice?: number;
         allInclusivePrice?: number;
+        airportPickupPrice?: number;
+        discountPercent?: number;
         requestedBy?: Types.ObjectId;
+        requestedAt?: Date;
+        reviewedBy?: Types.ObjectId;
+        reviewedAt?: Date;
+        previousBasePrice?: number;
         status?: "none" | "pending" | "accepted" | "rejected";
     };
     // _id: string;

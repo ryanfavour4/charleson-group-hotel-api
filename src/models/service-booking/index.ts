@@ -25,7 +25,6 @@ const serviceBookingSchema = new Schema<IServiceBooking>(
         bookingReference: {
             type: String,
             required: true,
-            unique: true,
             trim: true,
         },
 

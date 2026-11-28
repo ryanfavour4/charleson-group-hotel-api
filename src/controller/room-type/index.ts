@@ -28,17 +28,33 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
 
         const hotel = await getOrCreateDefaultHotel();
 
+        // --- AUTHORIZATION & ROLE HIERARCHY ---
+        const currentAdmin = req.admin;
+        const isSuperAdmin = currentAdmin?.role === "super-admin";
+
+        if (currentAdmin?.role === "staff") {
+            return res.status(403).json({
+                message: "Staff members are not authorized to create room types.",
+            });
+        }
+
         // --- VALIDATION ---
         if (
             !name ||
             !bedType ||
             !roomSize ||
-            !basePrice ||
+            basePrice === undefined ||
             !totalRooms ||
             !maxGuests
         ) {
             return res.status(400).json({
                 message: "Missing required fields",
+            });
+        }
+
+        if (isNaN(Number(basePrice)) || Number(basePrice) < 0) {
+            return res.status(400).json({
+                message: "Invalid basePrice: must be a non-negative number.",
             });
         }
 
@@ -79,6 +95,22 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             });
         }
 
+        const initialStatus = isSuperAdmin ? (req.body.status || "active") : "inactive";
+        const pendingPrice = isSuperAdmin
+            ? { status: "none" }
+            : {
+                  basePrice: Number(basePrice),
+                  breakfastPrice: breakfastPrice !== undefined ? Number(breakfastPrice) : undefined,
+                  dinnerPrice: dinnerPrice !== undefined ? Number(dinnerPrice) : undefined,
+                  allInclusivePrice: allInclusivePrice !== undefined ? Number(allInclusivePrice) : undefined,
+                  airportPickupPrice: airportPickupPrice !== undefined ? Number(airportPickupPrice) : undefined,
+                  discountPercent: req.body.discountPercent !== undefined ? Number(req.body.discountPercent) : 0,
+                  requestedBy: currentAdmin?._id,
+                  requestedAt: new Date(),
+                  previousBasePrice: Number(basePrice),
+                  status: "pending",
+              };
+
         // --- CREATE ---
         const roomType = await RoomTypes.create({
             name,
@@ -88,27 +120,34 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             roomSize,
             images,
             videos,
-            basePrice,
-            breakfastPrice,
-            dinnerPrice,
-            allInclusivePrice,
-            airportPickupPrice,
+            basePrice: Number(basePrice),
+            breakfastPrice: breakfastPrice !== undefined ? Number(breakfastPrice) : undefined,
+            dinnerPrice: dinnerPrice !== undefined ? Number(dinnerPrice) : undefined,
+            allInclusivePrice: allInclusivePrice !== undefined ? Number(allInclusivePrice) : undefined,
+            airportPickupPrice: airportPickupPrice !== undefined ? Number(airportPickupPrice) : undefined,
             totalRooms,
             maxGuests,
             tags,
             hotelId: hotel._id,
-            addedBy: req.admin?._id, // admin middleware
+            addedBy: currentAdmin?._id,
             slug,
+            status: initialStatus,
+            pendingPriceChange: pendingPrice,
+            discountPercent: req.body.discountPercent !== undefined ? Number(req.body.discountPercent) : 0,
+            isFeatured: req.body.isFeatured || false,
         });
 
         const populated = await roomType.populate([
             { path: "images" },
             { path: "videos" },
             { path: "addedBy", select: "fullName role email" },
+            { path: "pendingPriceChange.requestedBy", select: "fullName role email" },
         ]);
 
         return res.status(201).json({
-            message: "Room type created successfully",
+            message: isSuperAdmin
+                ? "Room type created successfully"
+                : "Room type created. Pricing is pending Super Admin approval before activation.",
             data: populated,
         });
     } catch (error) {
@@ -186,11 +225,10 @@ export const getRoomTypeById: RequestHandler = async (req, res, next) => {
 export const updateRoomType: RequestHandler = async (req, res, next) => {
     const id = req.params.id as string;
 
-    // --- Mongoose/API Improvement 1: Validate ID Format ---
-    // If the ID isn't even a valid MongoDB ObjectId format, it's a Bad Request (400)
+    // --- Validate ID Format ---
     if (!Types.ObjectId.isValid(id)) {
         return res.status(400).json({
-            message: "Invalid user ID format.",
+            message: "Invalid room type ID format.",
         });
     }
 
@@ -200,6 +238,11 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         if (!roomType) {
             return res.status(404).json({ message: "Room type not found" });
         }
+
+        const currentAdmin = req.admin;
+        const adminRole = currentAdmin?.role;
+        const adminId = currentAdmin?._id || (currentAdmin as any)?.id;
+        const isSuperAdmin = adminRole === "super-admin";
 
         const {
             name,
@@ -220,13 +263,33 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             tags,
             isFeatured,
             status,
+            // Notice: pendingPriceChange from req.body is completely ignored to prevent direct tampering
         } = req.body;
+
+        // Pricing validation: non-negative numbers
+        if (basePrice !== undefined && (isNaN(Number(basePrice)) || Number(basePrice) < 0)) {
+            return res.status(400).json({ message: "Invalid basePrice: must be a non-negative number." });
+        }
+        if (breakfastPrice !== undefined && (isNaN(Number(breakfastPrice)) || Number(breakfastPrice) < 0)) {
+            return res.status(400).json({ message: "Invalid breakfastPrice: must be a non-negative number." });
+        }
+        if (dinnerPrice !== undefined && (isNaN(Number(dinnerPrice)) || Number(dinnerPrice) < 0)) {
+            return res.status(400).json({ message: "Invalid dinnerPrice: must be a non-negative number." });
+        }
+        if (allInclusivePrice !== undefined && (isNaN(Number(allInclusivePrice)) || Number(allInclusivePrice) < 0)) {
+            return res.status(400).json({ message: "Invalid allInclusivePrice: must be a non-negative number." });
+        }
+        if (airportPickupPrice !== undefined && (isNaN(Number(airportPickupPrice)) || Number(airportPickupPrice) < 0)) {
+            return res.status(400).json({ message: "Invalid airportPickupPrice: must be a non-negative number." });
+        }
+        if (discountPercent !== undefined && (isNaN(Number(discountPercent)) || Number(discountPercent) < 0 || Number(discountPercent) > 100)) {
+            return res.status(400).json({ message: "Invalid discountPercent: must be between 0 and 100." });
+        }
 
         // --- Validate upload IDs ONLY if provided ---
         const allIds: string[] = [...(images || []), ...(videos || [])];
 
         if (allIds.length > 0) {
-            // validate objectId format
             const invalidIds = allIds.filter(
                 (id) => !mongoose.isValidObjectId(id),
             );
@@ -237,7 +300,6 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
                 });
             }
 
-            // validate existence
             const existingUploads = await Upload.find({ _id: { $in: allIds } });
             const existingIds = existingUploads.map((u) => u.id.toString());
             const invalidUploads = allIds.filter(
@@ -252,7 +314,66 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             }
         }
 
-        // --- Apply changes selectively ---
+        // --- Price Modification Handling ---
+        const requestedPricing: {
+            basePrice?: number;
+            breakfastPrice?: number;
+            dinnerPrice?: number;
+            allInclusivePrice?: number;
+            airportPickupPrice?: number;
+            discountPercent?: number;
+        } = {};
+
+        if (basePrice !== undefined) requestedPricing.basePrice = Number(basePrice);
+        if (breakfastPrice !== undefined) requestedPricing.breakfastPrice = Number(breakfastPrice);
+        if (dinnerPrice !== undefined) requestedPricing.dinnerPrice = Number(dinnerPrice);
+        if (allInclusivePrice !== undefined) requestedPricing.allInclusivePrice = Number(allInclusivePrice);
+        if (airportPickupPrice !== undefined) requestedPricing.airportPickupPrice = Number(airportPickupPrice);
+        if (discountPercent !== undefined) requestedPricing.discountPercent = Number(discountPercent);
+
+        // Check if any supplied pricing field differs from the currently active value in DB
+        const hasPriceChange =
+            (requestedPricing.basePrice !== undefined && requestedPricing.basePrice !== roomType.basePrice) ||
+            (requestedPricing.breakfastPrice !== undefined && requestedPricing.breakfastPrice !== roomType.breakfastPrice) ||
+            (requestedPricing.dinnerPrice !== undefined && requestedPricing.dinnerPrice !== roomType.dinnerPrice) ||
+            (requestedPricing.allInclusivePrice !== undefined && requestedPricing.allInclusivePrice !== roomType.allInclusivePrice) ||
+            (requestedPricing.airportPickupPrice !== undefined && requestedPricing.airportPickupPrice !== roomType.airportPickupPrice) ||
+            (requestedPricing.discountPercent !== undefined && requestedPricing.discountPercent !== roomType.discountPercent);
+
+        let priceChangeRequested = false;
+
+        if (hasPriceChange) {
+            if (isSuperAdmin) {
+                // Super Admin: Direct authorized price update
+                if (requestedPricing.basePrice !== undefined) roomType.basePrice = requestedPricing.basePrice;
+                if (requestedPricing.breakfastPrice !== undefined) roomType.breakfastPrice = requestedPricing.breakfastPrice;
+                if (requestedPricing.dinnerPrice !== undefined) roomType.dinnerPrice = requestedPricing.dinnerPrice;
+                if (requestedPricing.allInclusivePrice !== undefined) roomType.allInclusivePrice = requestedPricing.allInclusivePrice;
+                if (requestedPricing.airportPickupPrice !== undefined) roomType.airportPickupPrice = requestedPricing.airportPickupPrice;
+                if (requestedPricing.discountPercent !== undefined) roomType.discountPercent = requestedPricing.discountPercent;
+
+                // Clear any existing pending requests
+                roomType.pendingPriceChange = { status: "none" };
+            } else {
+                // Non-Super Admin (Staff or Admin): Route price modifications to approval queue
+                // Active room prices remain completely untouched!
+                roomType.pendingPriceChange = {
+                    basePrice: requestedPricing.basePrice ?? roomType.basePrice,
+                    breakfastPrice: requestedPricing.breakfastPrice ?? roomType.breakfastPrice,
+                    dinnerPrice: requestedPricing.dinnerPrice ?? roomType.dinnerPrice,
+                    allInclusivePrice: requestedPricing.allInclusivePrice ?? roomType.allInclusivePrice,
+                    airportPickupPrice: requestedPricing.airportPickupPrice ?? roomType.airportPickupPrice,
+                    discountPercent: requestedPricing.discountPercent ?? roomType.discountPercent,
+                    requestedBy: adminId,
+                    requestedAt: new Date(),
+                    previousBasePrice: roomType.basePrice,
+                    status: "pending",
+                };
+                priceChangeRequested = true;
+            }
+        }
+
+        // --- Apply non-pricing changes selectively ---
         if (name) {
             roomType.name = name;
             roomType.slug = name.toLowerCase().replace(/\s+/g, "-");
@@ -261,30 +382,27 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
         if (description !== undefined) roomType.description = description;
         if (bedType) roomType.bedType = bedType;
         if (roomSize) roomType.roomSize = roomSize;
-        if (discountPercent) roomType.discountPercent = discountPercent;
-        if (basePrice !== undefined) roomType.basePrice = basePrice;
-        if (breakfastPrice !== undefined)
-            roomType.breakfastPrice = breakfastPrice;
-        if (dinnerPrice !== undefined) roomType.dinnerPrice = dinnerPrice;
-        if (allInclusivePrice !== undefined)
-            roomType.allInclusivePrice = allInclusivePrice;
-        if (airportPickupPrice !== undefined)
-            roomType.airportPickupPrice = airportPickupPrice;
-
-        if (totalRooms !== undefined) roomType.totalRooms = totalRooms;
-        if (maxGuests !== undefined) roomType.maxGuests = maxGuests;
+        if (totalRooms !== undefined) roomType.totalRooms = Number(totalRooms);
+        if (maxGuests !== undefined) roomType.maxGuests = Number(maxGuests);
 
         if (amenities) roomType.amenities = amenities;
         if (tags) roomType.tags = tags;
 
         if (typeof isFeatured === "boolean") roomType.isFeatured = isFeatured;
-        if (status) roomType.status = status;
 
-        // Only replace images/videos if provided
+        if (status) {
+            // Cannot activate room type while price approval is pending unless Super Admin
+            if (status === "active" && roomType.pendingPriceChange?.status === "pending" && !isSuperAdmin) {
+                return res.status(400).json({
+                    message: "Cannot activate room type while a price change request is pending Super Admin approval.",
+                });
+            }
+            roomType.status = status;
+        }
+
         if (images) roomType.images = images;
         if (videos) roomType.videos = videos;
 
-        // Ensure hotelId exists
         if (!roomType.hotelId) {
             const hotel = await getOrCreateDefaultHotel();
             roomType.hotelId = hotel?._id as string;
@@ -296,11 +414,14 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             { path: "images" },
             { path: "videos" },
             { path: "addedBy", select: "fullName role email" },
+            { path: "pendingPriceChange.requestedBy", select: "fullName role email" },
             { path: "hotelId" },
         ]);
 
         return res.status(200).json({
-            message: "Room type updated successfully",
+            message: priceChangeRequested
+                ? "Price change request submitted for Super Admin approval"
+                : "Room type updated successfully",
             data: populated,
         });
     } catch (error) {
@@ -314,77 +435,8 @@ export const updateRoomTypePriceChangeRequest: RequestHandler = async (
     res,
     next,
 ) => {
-    const id = req.params.id as string;
-    const adminRole = req.admin?.role; // Assuming role is in your JWT/Middleware
-    const adminId = (req as any).admin?._id;
-
-    try {
-        const roomType = await RoomTypes.findById(id);
-        if (!roomType)
-            return res.status(404).json({ message: "Room type not found" });
-
-        const {
-            basePrice,
-            breakfastPrice,
-            dinnerPrice,
-            allInclusivePrice,
-            // ... other non-price fields
-        } = req.body;
-
-        const priceFields = {
-            basePrice,
-            breakfastPrice,
-            dinnerPrice,
-            allInclusivePrice,
-        };
-        const hasPriceUpdate = Object.values(priceFields).some(
-            (val) => val !== undefined,
-        );
-
-        if (hasPriceUpdate) {
-            if (adminRole === "super-admin") {
-                // Super Admin: Update directly
-                if (basePrice !== undefined) roomType.basePrice = basePrice;
-                if (breakfastPrice !== undefined)
-                    roomType.breakfastPrice = breakfastPrice;
-                if (dinnerPrice !== undefined)
-                    roomType.dinnerPrice = dinnerPrice;
-                if (allInclusivePrice !== undefined)
-                    roomType.allInclusivePrice = allInclusivePrice;
-
-                // Clear any existing pending requests
-                roomType.pendingPriceChange = { status: "none" };
-            } else {
-                // Staff/Admin: Create a Request
-                roomType.pendingPriceChange = {
-                    ...priceFields,
-                    requestedBy: adminId,
-                    status: "pending",
-                };
-
-                // Remove prices from the main update so they aren't changed yet
-                delete req.body.basePrice;
-                delete req.body.breakfastPrice;
-                delete req.body.dinnerPrice;
-                delete req.body.allInclusivePrice;
-            }
-        }
-
-        // Apply all other non-price updates (name, description, etc.) normally
-        Object.assign(roomType, req.body);
-
-        await roomType.save();
-
-        return res.status(200).json({
-            message:
-                adminRole === "super-admin" || !hasPriceUpdate
-                    ? "Room type updated successfully"
-                    : "Price change request submitted for Super Admin approval",
-            data: roomType,
-        });
-    } catch (error) {
-        next(error);
-    }
+    // Unify logic with updateRoomType to guarantee identical server-side price authorization
+    return updateRoomType(req, res, next);
 };
 
 export const acceptRejectPriceChange: RequestHandler = async (
@@ -396,6 +448,23 @@ export const acceptRejectPriceChange: RequestHandler = async (
         const { id } = req.params;
         const { action } = req.body; // "accepted" or "rejected"
 
+        const currentAdmin = req.admin;
+        if (currentAdmin?.role !== "super-admin") {
+            return res.status(403).json({
+                message: "Only Super Admins are authorized to approve or reject price change requests.",
+            });
+        }
+
+        if (!action || !["accepted", "rejected"].includes(action)) {
+            return res.status(400).json({
+                message: "Invalid action. Must be 'accepted' or 'rejected'.",
+            });
+        }
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid room type ID" });
+        }
+
         const roomType = await RoomTypes.findById(id);
         if (!roomType || roomType.pendingPriceChange?.status !== "pending") {
             return res
@@ -403,27 +472,41 @@ export const acceptRejectPriceChange: RequestHandler = async (
                 .json({ message: "No pending price request found" });
         }
 
+        const adminId = currentAdmin?._id || (currentAdmin as any)?.id;
+
         if (action === "accepted") {
             const pending = roomType.pendingPriceChange;
-            if (pending.basePrice !== undefined)
-                roomType.basePrice = pending.basePrice;
-            if (pending.breakfastPrice !== undefined)
-                roomType.breakfastPrice = pending.breakfastPrice;
-            if (pending.dinnerPrice !== undefined)
-                roomType.dinnerPrice = pending.dinnerPrice;
-            if (pending.allInclusivePrice !== undefined)
-                roomType.allInclusivePrice = pending.allInclusivePrice;
+            if (pending.basePrice !== undefined) roomType.basePrice = pending.basePrice;
+            if (pending.breakfastPrice !== undefined) roomType.breakfastPrice = pending.breakfastPrice;
+            if (pending.dinnerPrice !== undefined) roomType.dinnerPrice = pending.dinnerPrice;
+            if (pending.allInclusivePrice !== undefined) roomType.allInclusivePrice = pending.allInclusivePrice;
+            if (pending.airportPickupPrice !== undefined) roomType.airportPickupPrice = pending.airportPickupPrice;
+            if (pending.discountPercent !== undefined) roomType.discountPercent = pending.discountPercent;
 
             roomType.pendingPriceChange.status = "accepted";
+            roomType.pendingPriceChange.reviewedBy = adminId;
+            roomType.pendingPriceChange.reviewedAt = new Date();
         } else {
             roomType.pendingPriceChange.status = "rejected";
+            roomType.pendingPriceChange.reviewedBy = adminId;
+            roomType.pendingPriceChange.reviewedAt = new Date();
         }
 
-        // Optional: Clear the object after approval/rejection or keep for history
-        // roomType.pendingPriceChange.status = "none";
-
         await roomType.save();
-        return res.status(200).json({ message: `Price change ${action}ed` });
+
+        const populated = await roomType.populate([
+            { path: "images" },
+            { path: "videos" },
+            { path: "addedBy", select: "fullName role email" },
+            { path: "pendingPriceChange.requestedBy", select: "fullName role email" },
+            { path: "pendingPriceChange.reviewedBy", select: "fullName role email" },
+            { path: "hotelId" },
+        ]);
+
+        return res.status(200).json({
+            message: `Price change ${action}`,
+            data: populated,
+        });
     } catch (error) {
         next(error);
     }
@@ -435,7 +518,12 @@ export const getPendingPriceRequests: RequestHandler = async (
     next,
 ) => {
     try {
-        // Find room types where status is specifically 'pending'
+        if (req.admin?.role !== "super-admin") {
+            return res.status(403).json({
+                message: "Only Super Admins can view pending price requests",
+            });
+        }
+
         const pendingRequests = await RoomTypes.find({
             "pendingPriceChange.status": "pending",
         })
@@ -462,6 +550,12 @@ export const getPendingPriceRequests: RequestHandler = async (
 export const deleteRoomType: RequestHandler = async (req, res, next) => {
     try {
         const { id } = req.params;
+
+        if (req.admin?.role !== "super-admin") {
+            return res.status(403).json({
+                message: "Only Super Admins are authorized to delete room types",
+            });
+        }
 
         // -----------------------------
         // Validate ID

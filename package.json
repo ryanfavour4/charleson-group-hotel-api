@@ -10,6 +10,9 @@
         "prepare:dist": "mkdir -p dist/templates dist/uploads && cp -r src/templates/* dist/templates/",
         "start": "node dist/index.js",
         "lint": "npx eslint . --ext .ts",
+        "test:admin-security": "ts-node --transpile-only -r tsconfig-paths/register tests/admin-security.test.ts",
+        "test:pricing-security": "ts-node --transpile-only -r tsconfig-paths/register tests/room-pricing-security.test.ts",
+        "test:booking-sync": "ts-node --transpile-only -r tsconfig-paths/register tests/booking-sync.test.ts",
         "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/index.ts"
     },
     "dependencies": {

@@ -1,47 +1,85 @@
 import Admin from "#src/models/admin";
+import mongoose from "mongoose";
 import { Request, RequestHandler } from "express";
 import genId from "#src/utils/nanoid";
 import { generateAdminToken } from "#src/utils/jwt";
 
 export const createFirstAdmin: RequestHandler = async (req, res, next) => {
-    try {
-        const { fullName, email, password, role } = req?.body;
+    const session = await Admin.startSession();
+    session.startTransaction();
 
-        const existingAdmin = await Admin.findOne({ email });
-        if (existingAdmin)
-            return res
-                .status(409)
-                .json({ message: "Starter Admin already exist" });
+    try {
+        // Fast pre-check: ensure database contains zero administrators
+        const adminCount = await Admin.countDocuments().session(session);
+        if (adminCount > 0) {
+            await session.abortTransaction();
+            return res.status(403).json({
+                message:
+                    "Initial setup has already been completed. Administrator accounts already exist.",
+            });
+        }
+
+        const { fullName, email, password, role } = req.body || {};
+
+        if (!fullName || !email || !password) {
+            await session.abortTransaction();
+            return res.status(422).json({
+                message: "Full name, email, and password are required.",
+            });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const assignedRole = role || "super-admin";
+        const validRoles = ["staff", "admin", "super-admin"];
+        if (!validRoles.includes(assignedRole)) {
+            await session.abortTransaction();
+            return res.status(400).json({
+                message:
+                    "Invalid role. Must be 'staff', 'admin', or 'super-admin'.",
+            });
+        }
 
         const firstAdmin = new Admin({
-            fullName,
-            email,
+            fullName: fullName.trim(),
+            email: normalizedEmail,
             userId: genId(),
             password,
-            role,
+            role: assignedRole,
             emailVerified: true,
+            isFirstAdmin: true,
         });
+
+        await firstAdmin.save({ session });
+        await session.commitTransaction();
 
         const token = generateAdminToken({
             id: firstAdmin._id,
             email: firstAdmin.email,
             fullName: firstAdmin.fullName,
             userId: firstAdmin.userId,
+            role: firstAdmin.role,
         });
 
-        await firstAdmin.save(); // pre-save hook hashes password automatically
-
         const plainAdmin = firstAdmin.toObject();
-        delete plainAdmin.password; // Don't leak password hash
+        delete plainAdmin.password;
 
         console.log("First admin created!");
         return res.status(201).json({
             message: "First admin created!",
-            user: firstAdmin,
+            user: plainAdmin,
             token: token,
         });
-    } catch (error) {
+    } catch (error: any) {
+        await session.abortTransaction();
+        if (error?.code === 11000) {
+            return res.status(403).json({
+                message:
+                    "Initial setup has already been completed. Administrator accounts already exist.",
+            });
+        }
         next(error);
+    } finally {
+        session.endSession();
     }
 };
 
@@ -94,7 +132,7 @@ export const loginAdmin: RequestHandler = async (req, res) => {
 
 export const createNewAdmin: RequestHandler = async (req, res, next) => {
     try {
-        const { fullName, email, password, role } = req.body;
+        const { fullName, email, password, role } = req.body || {};
 
         if (!fullName || !email || !password || !role) {
             return res.status(422).json({
@@ -102,7 +140,37 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
             });
         }
 
-        const exists = await Admin.findOne({ email });
+        const validRoles = ["staff", "admin", "super-admin"];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                message:
+                    "Invalid role. Must be 'staff', 'admin', or 'super-admin'.",
+            });
+        }
+
+        const currentAdmin = (req as any).admin;
+        if (!currentAdmin) {
+            return res.status(401).json({ message: "Not authenticated" });
+        }
+
+        // Enforce role hierarchy on backend:
+        // Only Super Admins may create another Super Admin
+        if (role === "super-admin" && currentAdmin.role !== "super-admin") {
+            return res.status(403).json({
+                message: "Only Super Admins may create Super Admin accounts.",
+            });
+        }
+
+        // Staff accounts cannot create administrators
+        if (currentAdmin.role === "staff") {
+            return res.status(403).json({
+                message:
+                    "Staff accounts do not have permission to create administrators.",
+            });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const exists = await Admin.findOne({ email: normalizedEmail });
         if (exists) {
             return res.status(409).json({
                 message: "An admin staff with this email already exists",
@@ -110,13 +178,13 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
         }
 
         const newAdmin = new Admin({
-            fullName,
-            email,
+            fullName: fullName.trim(),
+            email: normalizedEmail,
             password,
-            role, // e.g. "admin" | "staff"
+            role,
             userId: genId(),
-            addedBy: req.admin?.id,
-            emailVerified: true, // since admin is creating them manually
+            addedBy: currentAdmin?.id || currentAdmin?._id,
+            emailVerified: true,
         });
 
         await newAdmin.save();
@@ -136,24 +204,176 @@ export const createNewAdmin: RequestHandler = async (req, res, next) => {
 export const updateAdmin: RequestHandler = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const { fullName, email, role, avatar } = req.body;
 
-        const admin = await Admin.findById(id);
-
-        if (!admin) {
-            return res.status(404).json({
-                message: "Admin not found",
-            });
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid admin ID format." });
         }
 
-        if (fullName) admin.fullName = fullName;
-        if (email) admin.email = email;
-        if (role) admin.role = role;
-        if (avatar) admin.avatar = avatar;
+        const targetAdmin = await Admin.findById(id);
+        if (!targetAdmin) {
+            return res.status(404).json({ message: "Admin not found" });
+        }
 
-        await admin.save();
+        const currentAdmin = (req as any).admin;
+        if (!currentAdmin) {
+            return res.status(401).json({ message: "Not authenticated" });
+        }
 
-        const safeAdmin = admin.toObject();
+        const currentAdminId =
+            currentAdmin?.id || currentAdmin?._id?.toString();
+        const isSelf = currentAdminId === id;
+        const isSuperAdmin = currentAdmin.role === "super-admin";
+
+        const { fullName, email, role, status, phone, country, avatar } =
+            req.body || {};
+
+        // 1. Role Modification Authorization Check: Strictly Super Admin Only
+        if (role !== undefined) {
+            if (!isSuperAdmin) {
+                return res.status(403).json({
+                    message: "Only Super Admins may modify administrator roles.",
+                });
+            }
+
+            const validRoles = ["staff", "admin", "super-admin"];
+            if (!validRoles.includes(role)) {
+                return res.status(400).json({
+                    message:
+                        "Invalid role. Must be 'staff', 'admin', or 'super-admin'.",
+                });
+            }
+
+            // Self-demotion guard: Sole Super Admin cannot demote themselves
+            if (isSelf && role !== "super-admin") {
+                const activeSuperAdmins = await Admin.countDocuments({
+                    role: "super-admin",
+                    status: "active",
+                });
+                if (activeSuperAdmins <= 1) {
+                    return res.status(400).json({
+                        message:
+                            "Cannot demote the sole active Super Admin account.",
+                    });
+                }
+            }
+
+            targetAdmin.role = role;
+        }
+
+        // 2. Status Modification Authorization Check: Strictly Super Admin Only
+        if (status !== undefined) {
+            if (!isSuperAdmin) {
+                return res.status(403).json({
+                    message:
+                        "Only Super Admins may modify administrator account status.",
+                });
+            }
+
+            const validStatuses = ["active", "suspended", "inactive"];
+            if (!validStatuses.includes(status)) {
+                return res.status(400).json({
+                    message:
+                        "Invalid status. Must be 'active', 'suspended', or 'inactive'.",
+                });
+            }
+
+            // Self-deactivation guard: Sole Super Admin cannot deactivate/suspend themselves
+            if (isSelf && status !== "active") {
+                const activeSuperAdmins = await Admin.countDocuments({
+                    role: "super-admin",
+                    status: "active",
+                });
+                if (activeSuperAdmins <= 1) {
+                    return res.status(400).json({
+                        message:
+                            "Cannot deactivate or suspend the sole active Super Admin account.",
+                    });
+                }
+            }
+
+            targetAdmin.status = status;
+        }
+
+        // 3. Profile Modification Hierarchy Check:
+        // Staff may ONLY update their own profile.
+        // Ordinary Admins may update their own profile, or basic info for staff. They cannot update other admins or super-admins.
+        if (!isSuperAdmin && !isSelf) {
+            if (currentAdmin.role === "staff") {
+                return res.status(403).json({
+                    message: "Staff members may only update their own profile.",
+                });
+            }
+
+            if (currentAdmin.role === "admin") {
+                if (
+                    targetAdmin.role === "admin" ||
+                    targetAdmin.role === "super-admin"
+                ) {
+                    return res.status(403).json({
+                        message:
+                            "Admins cannot modify other admin or super-admin accounts.",
+                    });
+                }
+            }
+        }
+
+        // 4. Validate & Apply Permitted Profile Fields
+        if (fullName !== undefined) {
+            if (typeof fullName !== "string" || !fullName.trim()) {
+                return res
+                    .status(400)
+                    .json({ message: "Full name must be a non-empty string." });
+            }
+            targetAdmin.fullName = fullName.trim();
+        }
+
+        if (email !== undefined) {
+            const normalizedEmail = email.toLowerCase().trim();
+            if (!normalizedEmail || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+                return res
+                    .status(400)
+                    .json({ message: "Invalid email format." });
+            }
+
+            if (normalizedEmail !== targetAdmin.email) {
+                const emailTaken = await Admin.findOne({
+                    email: normalizedEmail,
+                    _id: { $ne: targetAdmin._id },
+                });
+                if (emailTaken) {
+                    return res.status(409).json({
+                        message:
+                            "An administrator with this email already exists.",
+                    });
+                }
+                targetAdmin.email = normalizedEmail;
+            }
+        }
+
+        if (phone !== undefined) {
+            targetAdmin.phone =
+                typeof phone === "string" ? phone.trim() : "";
+        }
+
+        if (country !== undefined) {
+            targetAdmin.country =
+                typeof country === "string" ? country.trim() : "";
+        }
+
+        if (avatar !== undefined) {
+            if (avatar && mongoose.isValidObjectId(avatar)) {
+                targetAdmin.avatar = avatar;
+            } else if (avatar === null || avatar === "") {
+                targetAdmin.avatar = undefined;
+            }
+        }
+
+        // Explicitly prevent modification of protected/forbidden fields:
+        // password, userId, emailVerified, addedBy, isFirstAdmin, _id cannot be modified via updateAdmin.
+
+        await targetAdmin.save();
+
+        const safeAdmin = targetAdmin.toObject();
         delete safeAdmin.password;
 
         return res.status(200).json({

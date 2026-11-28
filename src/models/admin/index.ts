@@ -42,6 +42,11 @@ const adminSchema = new Schema<IAdminDocument>(
             enum: ["staff", "admin", "super-admin"], // only these 3 values allowed
             default: "staff", // default role
         },
+        isFirstAdmin: {
+            type: Boolean,
+            unique: true,
+            sparse: true,
+        },
     },
     { timestamps: true },
 );

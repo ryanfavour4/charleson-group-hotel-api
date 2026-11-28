@@ -26,7 +26,7 @@ const serviceItemSchema = new Schema<IServiceItem>(
 const serviceSchema = new Schema<IService>(
     {
         name: { type: String, required: true, trim: true },
-        slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+        slug: { type: String, required: true, trim: true, lowercase: true },
         description: { type: String, required: true },
         category: { type: String, trim: true },
         coverImage: {

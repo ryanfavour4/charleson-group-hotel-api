@@ -25,5 +25,6 @@ const roomSchema = new Schema<IRoomDocument>(
 );
 
 roomSchema.index({ hotelId: 1, roomNumber: 1 }, { unique: true });
+roomSchema.index({ roomTypeId: 1, status: 1, isAvailable: 1, hotelId: 1 });
 
 export default model<IRoomDocument>("Room", roomSchema);

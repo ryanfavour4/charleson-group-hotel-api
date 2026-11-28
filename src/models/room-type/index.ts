@@ -47,7 +47,13 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             breakfastPrice: { type: Number },
             dinnerPrice: { type: Number },
             allInclusivePrice: { type: Number },
+            airportPickupPrice: { type: Number },
+            discountPercent: { type: Number },
             requestedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+            requestedAt: { type: Date },
+            reviewedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+            reviewedAt: { type: Date },
+            previousBasePrice: { type: Number },
             status: {
                 type: String,
                 enum: ["none", "pending", "accepted", "rejected"],
