@@ -96,6 +96,9 @@ export const loginAdmin: RequestHandler = async (req, res) => {
         const admin = await Admin.findOne({ email })
             .select("+password")
             .populate({
+                path: "avatar",
+            })
+            .populate({
                 path: "addedBy",
                 select: "fullName role userId _id", // <<–– return only the needed fields
             });
@@ -206,7 +209,9 @@ export const updateAdmin: RequestHandler = async (req, res, next) => {
         const { id } = req.params;
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ message: "Invalid admin ID format." });
+            return res
+                .status(400)
+                .json({ message: "Invalid admin ID format." });
         }
 
         const targetAdmin = await Admin.findById(id);
@@ -231,7 +236,8 @@ export const updateAdmin: RequestHandler = async (req, res, next) => {
         if (role !== undefined) {
             if (!isSuperAdmin) {
                 return res.status(403).json({
-                    message: "Only Super Admins may modify administrator roles.",
+                    message:
+                        "Only Super Admins may modify administrator roles.",
                 });
             }
 
@@ -351,8 +357,7 @@ export const updateAdmin: RequestHandler = async (req, res, next) => {
         }
 
         if (phone !== undefined) {
-            targetAdmin.phone =
-                typeof phone === "string" ? phone.trim() : "";
+            targetAdmin.phone = typeof phone === "string" ? phone.trim() : "";
         }
 
         if (country !== undefined) {
