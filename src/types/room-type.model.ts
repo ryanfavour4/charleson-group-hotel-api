@@ -33,6 +33,7 @@ export interface IRoomTypes extends Document {
     addedBy?: string; // reference to Admin
 
     status: "active" | "inactive"; // room type availability
+    bookingAvailability: "available" | "fully-booked";
 
     // Add these to your roomTypeSchema
     pendingPriceChange?: {

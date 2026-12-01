@@ -24,6 +24,7 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             totalRooms,
             maxGuests,
             tags = [],
+            bookingAvailability,
         } = req.body;
 
         const hotel = await getOrCreateDefaultHotel();
@@ -55,6 +56,16 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
         if (isNaN(Number(basePrice)) || Number(basePrice) < 0) {
             return res.status(400).json({
                 message: "Invalid basePrice: must be a non-negative number.",
+            });
+        }
+
+        if (
+            bookingAvailability !== undefined &&
+            !["available", "fully-booked"].includes(bookingAvailability)
+        ) {
+            return res.status(400).json({
+                message:
+                    "Invalid bookingAvailability: must be 'available' or 'fully-booked'.",
             });
         }
 
@@ -132,6 +143,7 @@ export const createRoomType: RequestHandler = async (req, res, next) => {
             addedBy: currentAdmin?._id,
             slug,
             status: initialStatus,
+            bookingAvailability: bookingAvailability || "available",
             pendingPriceChange: pendingPrice,
             discountPercent: req.body.discountPercent !== undefined ? Number(req.body.discountPercent) : 0,
             isFeatured: req.body.isFeatured || false,
@@ -177,9 +189,14 @@ export const getRoomTypes: RequestHandler = async (req, res, next) => {
 
         const total = await RoomTypes.countDocuments(query);
 
+        const normalizedRoomTypes = roomTypes.map((rt) => ({
+            ...rt,
+            bookingAvailability: rt.bookingAvailability || "available",
+        }));
+
         return res.status(200).json({
             message: "Room types fetched successfully",
-            data: roomTypes,
+            data: normalizedRoomTypes,
             pagination: {
                 page: Number(page),
                 limit: Number(limit),
@@ -214,7 +231,10 @@ export const getRoomTypeById: RequestHandler = async (req, res, next) => {
         res.status(200).json({
             // Consider a more informative message
             message: "Room type fetched successfully",
-            data: roomType,
+            data: {
+                ...roomType,
+                bookingAvailability: roomType.bookingAvailability || "available",
+            },
         });
     } catch (error) {
         // Error handling remains correct
@@ -263,8 +283,19 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
             tags,
             isFeatured,
             status,
+            bookingAvailability,
             // Notice: pendingPriceChange from req.body is completely ignored to prevent direct tampering
         } = req.body;
+
+        if (
+            bookingAvailability !== undefined &&
+            !["available", "fully-booked"].includes(bookingAvailability)
+        ) {
+            return res.status(400).json({
+                message:
+                    "Invalid bookingAvailability: must be 'available' or 'fully-booked'.",
+            });
+        }
 
         // Pricing validation: non-negative numbers
         if (basePrice !== undefined && (isNaN(Number(basePrice)) || Number(basePrice) < 0)) {
@@ -398,6 +429,10 @@ export const updateRoomType: RequestHandler = async (req, res, next) => {
                 });
             }
             roomType.status = status;
+        }
+
+        if (bookingAvailability !== undefined) {
+            roomType.bookingAvailability = bookingAvailability;
         }
 
         if (images) roomType.images = images;

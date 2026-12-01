@@ -40,6 +40,11 @@ const roomTypeSchema = new Schema<IRoomTypes>(
             enum: ["active", "inactive"],
             default: "active",
         },
+        bookingAvailability: {
+            type: String,
+            enum: ["available", "fully-booked"],
+            default: "available",
+        },
 
         // Add these to your roomTypeSchema
         pendingPriceChange: {

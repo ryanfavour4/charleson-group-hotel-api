@@ -64,6 +64,13 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             return res.status(400).json({ message: "Invalid roomTypeId" });
         }
 
+        if (roomType.bookingAvailability === "fully-booked") {
+            return res.status(400).json({
+                message:
+                    "This room type is currently fully booked. Please choose another room type.",
+            });
+        }
+
         let assignedRoomId = undefined;
 
         // -----------------------------
@@ -259,7 +266,7 @@ export const getAllBookings: RequestHandler = async (req, res, next) => {
                 .limit(limitNum)
                 .sort({ createdAt: -1 })
                 .lean(),
-            Booking.countDocuments(),
+            Booking.countDocuments({ isDeleted: { $ne: true } }),
         ]);
 
         return res.status(200).json({
@@ -675,6 +682,18 @@ export const checkAvailability: RequestHandler = async (req, res, next) => {
             return res
                 .status(400)
                 .json({ message: "Check-out must be after check-in" });
+        }
+
+        if (Types.ObjectId.isValid(roomTypeId as string)) {
+            const roomType = await RoomType.findById(roomTypeId).lean();
+            if (roomType?.bookingAvailability === "fully-booked") {
+                return res.status(200).json({
+                    available: false,
+                    message:
+                        "This room type is currently fully booked. Please choose another room type.",
+                    availableRooms: [],
+                });
+            }
         }
 
         const hotel = await getOrCreateDefaultHotel();
