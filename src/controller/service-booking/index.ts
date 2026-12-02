@@ -2,6 +2,8 @@ import { RequestHandler } from "express";
 import mongoose, { Types } from "mongoose";
 import Service from "#src/models/service";
 import ServiceBooking from "#src/models/service-booking";
+import Payment from "#src/models/payment";
+import { getOrCreateDefaultHotel } from "#src/controller/hotel";
 import genId from "#src/utils/nanoid";
 import {
     SERVICE_BOOKING_STATUSES,
@@ -427,31 +429,134 @@ export const updateServiceBookingStatus: RequestHandler = async (req, res, next)
 // Update Service Booking Payment Status (Admin)
 // ----------------------
 export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res, next) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
     try {
         const { id } = req.params;
-        const { paymentStatus } = req.body;
+        const { paymentStatus, method } = req.body;
+        const adminId = (req as any).admin?._id;
 
         if (!Types.ObjectId.isValid(id)) {
+            await session.abortTransaction();
             return res.status(400).json({ message: "Invalid booking ID." });
         }
 
         if (!paymentStatus || !SERVICE_PAYMENT_STATUSES.includes(paymentStatus)) {
+            await session.abortTransaction();
             return res.status(400).json({
                 message: `paymentStatus is required and must be one of: ${SERVICE_PAYMENT_STATUSES.join(", ")}`,
             });
         }
 
-        const booking = await ServiceBooking.findByIdAndUpdate(
-            id,
-            { $set: { paymentStatus } },
-            { new: true, runValidators: true }
-        )
-            .populate("service")
-            .populate("user", "fullName email phone");
-
-        if (!booking) {
+        const existingBooking = await ServiceBooking.findById(id).session(session);
+        if (!existingBooking) {
+            await session.abortTransaction();
             return res.status(404).json({ message: "Service booking not found." });
         }
+
+        const adminRole = (req as any).admin?.role;
+        const normalizedRole = adminRole === "super admin" ? "super-admin" : adminRole;
+        const isAdminOrSuper =
+            normalizedRole === "admin" || normalizedRole === "super-admin";
+
+        if (paymentStatus === "refunded" && !isAdminOrSuper) {
+            await session.abortTransaction();
+            return res.status(403).json({
+                message:
+                    "Access forbidden: Only Admin or Super Admin can mark a service booking as refunded.",
+            });
+        }
+
+        let existingSuccessful: any = null;
+        const expectedAmount = Number(
+            existingBooking.totalAmount ?? existingBooking.amount ?? 0,
+        );
+
+        if (paymentStatus === "paid") {
+            if (method === "flutterwave") {
+                await session.abortTransaction();
+                return res.status(400).json({
+                    message:
+                        "Flutterwave payments cannot be marked successful manually without gateway verification.",
+                });
+            }
+
+            if (method !== undefined && method !== "cash") {
+                await session.abortTransaction();
+                return res.status(400).json({
+                    message: `Unsupported payment method "${method}". Manual service payments only accept "cash".`,
+                });
+            }
+
+            existingSuccessful = await Payment.findOne({
+                serviceBookingId: existingBooking._id,
+                status: "successful",
+            }).session(session);
+
+            if (!existingSuccessful && expectedAmount > 0 && method !== "cash") {
+                await session.abortTransaction();
+                return res.status(400).json({
+                    message:
+                        'Payment method is required and must be "cash" when recording a manual service payment.',
+                });
+            }
+        }
+
+        existingBooking.paymentStatus = paymentStatus;
+        await existingBooking.save({ session });
+
+        if (paymentStatus === "paid") {
+            if (!existingSuccessful && expectedAmount > 0) {
+                const hotel = await getOrCreateDefaultHotel();
+
+                await Payment.create(
+                    [
+                        {
+                            hotelId: hotel._id,
+                            userId: existingBooking.user,
+                            adminId,
+                            paymentFor: "service-booking",
+                            serviceBookingId: existingBooking._id,
+                            amount: expectedAmount,
+                            method: "cash",
+                            reference: `CHARLESON-${Date.now()}-${genId()}`,
+                            status: "successful",
+                            paidAt: new Date(),
+                            metadata: {
+                                bookingReference: existingBooking.bookingReference,
+                                userFullName: existingBooking.customerName,
+                                userEmail: existingBooking.customerEmail,
+                                source: "service-booking-payment-status",
+                            },
+                        },
+                    ],
+                    { session },
+                );
+            }
+        } else if (paymentStatus === "refunded") {
+            const successfulPayment = await Payment.findOne({
+                serviceBookingId: existingBooking._id,
+                status: "successful",
+            }).session(session);
+
+            if (successfulPayment) {
+                successfulPayment.status = "refunded";
+                successfulPayment.metadata = {
+                    ...(successfulPayment.metadata || {}),
+                    refundedAt: new Date().toISOString(),
+                    refundedBy: adminId?.toString(),
+                    source: "service-booking-payment-status",
+                };
+                await successfulPayment.save({ session });
+            }
+        }
+
+        await session.commitTransaction();
+
+        const booking = await ServiceBooking.findById(id)
+            .populate("service")
+            .populate("user", "fullName email phone");
 
         return res.status(200).json({
             message: `Payment status updated to ${paymentStatus}`,
@@ -459,7 +564,12 @@ export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res
             data: booking,
         });
     } catch (error) {
+        if (session.inTransaction()) {
+            await session.abortTransaction().catch(() => {});
+        }
         next(error);
+    } finally {
+        await session.endSession();
     }
 };
 

@@ -47,7 +47,6 @@ const paymentSchema = new Schema<IPayment>(
 
         paidAt: {
             type: Date,
-            default: Date.now,
         },
 
         flutterwaveRef: { type: String },
@@ -83,9 +82,10 @@ paymentSchema.pre("validate", function (next) {
     next();
 });
 
-// Indexes supporting room booking payment verification, service payment checks, and user payment history
+// Indexes supporting room booking payment verification, service payment checks, user payment history, and financial reporting
 paymentSchema.index({ roomBookingId: 1, status: 1 });
 paymentSchema.index({ serviceBookingId: 1, status: 1 });
 paymentSchema.index({ userId: 1, createdAt: -1 });
+paymentSchema.index({ status: 1, paidAt: -1 });
 
 export default model<IPayment>("Payment", paymentSchema);

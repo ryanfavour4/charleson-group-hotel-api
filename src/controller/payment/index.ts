@@ -12,6 +12,8 @@ import { IUser } from "#src/types/user.model";
 import { PaymentFor, PaymentMethod, PaymentStatus } from "#src/types/payment.model";
 import { getOrCreateDefaultHotel } from "../hotel";
 import genId from "#src/utils/nanoid";
+import { buildPaymentFilterQuery } from "./reports";
+import { InvalidDateRangeError } from "#src/utils/wat-date";
 
 interface ICreatePaymentRecordDTO {
     amount?: number;
@@ -109,6 +111,17 @@ export const createPaymentRecord: RequestHandler<
                         });
                     }
 
+                    if (
+                        booking.amount !== undefined &&
+                        Number(booking.amount) > 0 &&
+                        Number(amount) !== Number(booking.amount)
+                    ) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: `Full payment required (expected ₦${Number(booking.amount).toLocaleString()}). Partial payments are not supported.`,
+                        });
+                    }
+
                     // Duplicate payment check
                     const existingSuccessfulPayment = await Payment.findOne({
                         roomBookingId,
@@ -141,6 +154,19 @@ export const createPaymentRecord: RequestHandler<
                         });
                     }
 
+                    const expectedServiceAmount = Number(
+                        serviceBooking.totalAmount ?? serviceBooking.amount ?? 0,
+                    );
+                    if (
+                        expectedServiceAmount > 0 &&
+                        Number(amount) !== expectedServiceAmount
+                    ) {
+                        if (session.inTransaction()) await session.abortTransaction();
+                        return res.status(400).json({
+                            message: `Full payment required (expected ₦${expectedServiceAmount.toLocaleString()}). Partial payments are not supported.`,
+                        });
+                    }
+
                     const existingServicePayment = await Payment.findOne({
                         serviceBookingId,
                         status: "successful",
@@ -156,6 +182,8 @@ export const createPaymentRecord: RequestHandler<
 
                 const isCash = method === "cash";
                 const paymentStatus: PaymentStatus = isCash ? "successful" : "pending";
+                const resolvedPaymentFor: PaymentFor =
+                    paymentFor || (serviceBookingId ? "service-booking" : "room-booking");
 
                 const payment = await Payment.create(
                     [
@@ -163,7 +191,7 @@ export const createPaymentRecord: RequestHandler<
                             hotelId: hotel._id,
                             userId: booking?.userId || serviceBooking?.userId,
                             adminId,
-                            paymentFor,
+                            paymentFor: resolvedPaymentFor,
                             roomBookingId,
                             serviceBookingId,
                             amount: Number(amount),
@@ -550,22 +578,30 @@ export const getAllPayments = async (
     try {
         let { page = 1, limit = 50 } = req.query;
 
-        const pageNum = Math.max(parseInt(page as string, 10), 1);
-        const limitNum = Math.max(parseInt(limit as string, 10), 1);
+        const pageNum = Math.max(parseInt(page as string, 10) || 1, 1);
+        const limitNum = Math.max(parseInt(limit as string, 10) || 50, 1);
         const skip = (pageNum - 1) * limitNum;
 
+        const { filter } = await buildPaymentFilterQuery(req.query);
+
         const [payments, total] = await Promise.all([
-            Payment.find()
+            Payment.find(filter)
                 .populate("userId")
                 .populate("adminId")
-                .populate("roomBookingId")
-                .populate("serviceBookingId")
+                .populate({
+                    path: "roomBookingId",
+                    options: { includeDeleted: true },
+                })
+                .populate({
+                    path: "serviceBookingId",
+                    options: { includeDeleted: true },
+                })
                 .populate("hotelId")
                 .skip(skip)
                 .limit(limitNum)
                 .sort({ createdAt: -1 })
                 .lean(),
-            Payment.countDocuments(),
+            Payment.countDocuments(filter),
         ]);
 
         return res.status(200).json({
@@ -579,7 +615,10 @@ export const getAllPayments = async (
             payments,
         });
     } catch (err: any) {
-        console.error("getPaymentById error:", err);
+        if (err instanceof InvalidDateRangeError) {
+            return res.status(400).json({ success: false, message: err.message });
+        }
+        console.error("getAllPayments error:", err);
         next(err);
     }
 };
