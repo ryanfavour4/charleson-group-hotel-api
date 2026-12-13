@@ -19,6 +19,11 @@ const roomSchema = new Schema<IRoomDocument>(
             enum: ["active", "maintenance", "dirty", "inactive"],
             default: "active",
         },
+        statusChangedBy: {
+            type: Schema.Types.ObjectId,
+            ref: "Admin",
+            default: null,
+        },
         notes: { type: String },
     },
     { timestamps: true },

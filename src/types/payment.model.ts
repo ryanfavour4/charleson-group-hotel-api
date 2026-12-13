@@ -34,4 +34,6 @@ export interface IPayment extends Document {
     paidAt?: Date;
 
     metadata?: Record<string, any>;
+
+    notifications?: Record<string, any>;
 }

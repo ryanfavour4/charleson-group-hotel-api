@@ -79,6 +79,7 @@ export interface IServiceBooking extends Document {
     status: ServiceBookingStatus;
     paymentStatus: ServicePaymentStatus;
     adminNotes?: string;
+    notifications?: Record<string, any>;
     isDeleted: boolean;
     createdAt: Date;
     updatedAt: Date;

@@ -14,6 +14,10 @@ import { getOrCreateDefaultHotel } from "../hotel";
 import genId from "#src/utils/nanoid";
 import { buildPaymentFilterQuery } from "./reports";
 import { InvalidDateRangeError } from "#src/utils/wat-date";
+import {
+    notifyPaymentReceipt,
+    notifyRoomBookingStatus,
+} from "#src/utils/booking-emails";
 
 interface ICreatePaymentRecordDTO {
     amount?: number;
@@ -206,6 +210,7 @@ export const createPaymentRecord: RequestHandler<
                 );
 
                 // Update booking status if cash payment succeeds
+                let bookingTransitionedToConfirmed = false;
                 if (isCash) {
                     if (booking) {
                         booking.paymentStatus = "paid";
@@ -213,6 +218,7 @@ export const createPaymentRecord: RequestHandler<
                         // If booking is pending or hold, transition to confirmed
                         if (booking.status === "pending" || booking.status === "hold") {
                             booking.status = "confirmed";
+                            bookingTransitionedToConfirmed = true;
                         }
                         // Preserve operational status if already checked-in or confirmed
 
@@ -226,6 +232,16 @@ export const createPaymentRecord: RequestHandler<
                 }
 
                 await session.commitTransaction();
+
+                if (isCash) {
+                    await notifyPaymentReceipt(String(payment[0]._id));
+                    if (bookingTransitionedToConfirmed && booking) {
+                        await notifyRoomBookingStatus(
+                            String(booking._id),
+                            "confirmed",
+                        );
+                    }
+                }
 
                 return res.status(201).json({
                     success: true,
@@ -444,6 +460,17 @@ export const processPaymentVerification = async (reference: string) => {
         }
 
         await session.commitTransaction();
+
+        if (result.success) {
+            await notifyPaymentReceipt(String(payment._id));
+            if (payment.roomBookingId) {
+                await notifyRoomBookingStatus(
+                    String(payment.roomBookingId),
+                    "confirmed",
+                );
+            }
+        }
+
         return { success: true, data: payment, verified: result.success };
     } catch (err: any) {
         await session.abortTransaction();

@@ -623,6 +623,9 @@ export const refundPayment = async (
 
         await session.commitTransaction();
 
+        const { notifyPaymentRefund } = await import("#src/utils/booking-emails");
+        await notifyPaymentRefund(String(payment._id));
+
         return res.status(200).json({
             success: true,
             message: "Payment marked as refunded successfully.",

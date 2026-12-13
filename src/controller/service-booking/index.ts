@@ -236,6 +236,11 @@ export const createServiceBooking: RequestHandler = async (req, res, next) => {
             { path: "user", select: "fullName email phone" },
         ]);
 
+        const { notifyServiceBookingStatus } = await import(
+            "#src/utils/booking-emails"
+        );
+        await notifyServiceBookingStatus(booking._id.toString(), "pending");
+
         return res.status(201).json({
             message: "Service booking submitted successfully",
             booking: populated,
@@ -415,6 +420,18 @@ export const updateServiceBookingStatus: RequestHandler = async (req, res, next)
             return res.status(404).json({ message: "Service booking not found." });
         }
 
+        if (status === "confirmed") {
+            const { notifyServiceBookingStatus } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyServiceBookingStatus(booking._id.toString(), "confirmed");
+        } else if (status === "cancelled") {
+            const { notifyServiceBookingCancellation } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyServiceBookingCancellation(booking._id.toString());
+        }
+
         return res.status(200).json({
             message: `Booking status updated to ${status}`,
             booking,
@@ -506,11 +523,14 @@ export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res
         existingBooking.paymentStatus = paymentStatus;
         await existingBooking.save({ session });
 
+        let createdPaymentId: string | null = null;
+        let refundedPaymentId: string | null = null;
+
         if (paymentStatus === "paid") {
             if (!existingSuccessful && expectedAmount > 0) {
                 const hotel = await getOrCreateDefaultHotel();
 
-                await Payment.create(
+                const createdPayments = await Payment.create(
                     [
                         {
                             hotelId: hotel._id,
@@ -533,6 +553,7 @@ export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res
                     ],
                     { session },
                 );
+                createdPaymentId = createdPayments[0]?._id?.toString() || null;
             }
         } else if (paymentStatus === "refunded") {
             const successfulPayment = await Payment.findOne({
@@ -549,10 +570,23 @@ export const updateServiceBookingPaymentStatus: RequestHandler = async (req, res
                     source: "service-booking-payment-status",
                 };
                 await successfulPayment.save({ session });
+                refundedPaymentId = String(successfulPayment._id);
             }
         }
 
         await session.commitTransaction();
+
+        if (createdPaymentId) {
+            const { notifyPaymentReceipt } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyPaymentReceipt(createdPaymentId);
+        } else if (refundedPaymentId) {
+            const { notifyPaymentRefund } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyPaymentRefund(refundedPaymentId);
+        }
 
         const booking = await ServiceBooking.findById(id)
             .populate("service")
@@ -595,6 +629,18 @@ export const updateServiceBookingAdminNotes: RequestHandler = async (req, res, n
 
         if (!booking) {
             return res.status(404).json({ message: "Service booking not found." });
+        }
+
+        if (status === "confirmed") {
+            const { notifyServiceBookingStatus } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyServiceBookingStatus(booking._id.toString(), "confirmed");
+        } else if (status === "cancelled") {
+            const { notifyServiceBookingCancellation } = await import(
+                "#src/utils/booking-emails"
+            );
+            await notifyServiceBookingCancellation(booking._id.toString());
         }
 
         return res.status(200).json({
@@ -649,6 +695,11 @@ export const cancelServiceBooking: RequestHandler = async (req, res, next) => {
             { path: "service" },
             { path: "user", select: "fullName email phone" },
         ]);
+
+        const { notifyServiceBookingCancellation } = await import(
+            "#src/utils/booking-emails"
+        );
+        await notifyServiceBookingCancellation(booking._id.toString());
 
         return res.status(200).json({
             message: "Service booking cancelled successfully",

@@ -101,6 +101,17 @@ export const updateRoom: RequestHandler = async (req, res, next) => {
         const prev = await Room.findById(id);
         if (!prev) return res.status(404).json({ message: "Room not found" });
 
+        // Track last human actor only when operational status genuinely changes
+        if (updates.status !== undefined && updates.status !== prev.status) {
+            const validStatuses = ["active", "maintenance", "dirty", "inactive"];
+            if (!validStatuses.includes(updates.status)) {
+                return res.status(400).json({ message: "Invalid room status" });
+            }
+            updates.statusChangedBy = (req.admin as any)?._id || null;
+        } else {
+            delete updates.status;
+        }
+
         // if roomTypeId changes, update both old and new RoomType totals in a transaction
         if (
             updates.roomTypeId &&
@@ -150,6 +161,7 @@ export const updateRoom: RequestHandler = async (req, res, next) => {
                     { new: true, session }
                 )
                     .populate("roomTypeId")
+                    .populate("statusChangedBy", "fullName role")
                     .lean();
                 await session.commitTransaction();
                 session.endSession();
@@ -170,6 +182,7 @@ export const updateRoom: RequestHandler = async (req, res, next) => {
             { new: true }
         )
             .populate("roomTypeId")
+            .populate("statusChangedBy", "fullName role")
             .lean();
         return res
             .status(200)
@@ -232,7 +245,10 @@ export const getRoomById: RequestHandler = async (req, res, next) => {
         if (!Types.ObjectId.isValid(id))
             return res.status(400).json({ message: "Invalid id" });
 
-        const room = await Room.findById(id).populate("roomTypeId").lean();
+        const room = await Room.findById(id)
+            .populate("roomTypeId")
+            .populate("statusChangedBy", "fullName role")
+            .lean();
         if (!room) return res.status(404).json({ message: "Room not found" });
         return res
             .status(200)
@@ -268,6 +284,7 @@ export const getAllRooms: RequestHandler = async (req, res, next) => {
         const [rooms, total] = await Promise.all([
             Room.find(filter)
                 .populate("roomTypeId")
+                .populate("statusChangedBy", "fullName role")
                 .skip(skip)
                 .limit(limitNum)
                 .sort({ createdAt: -1 })

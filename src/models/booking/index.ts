@@ -104,6 +104,8 @@ const bookingSchema = new Schema<IBooking>(
 
         surveySent: { type: Boolean, default: false },
 
+        notifications: { type: Schema.Types.Mixed, default: {} },
+
         isDeleted: { type: Boolean, default: false },
     },
     { timestamps: true },

@@ -1,9 +1,11 @@
 import Booking from "#src/models/booking";
 import Payment from "#src/models/payment";
 import {
-    sendActiveBookingReminderEmail,
-    sendBookingReminderEmail,
-} from "#src/utils/mails";
+    notifyRoomBookingExpiry,
+    notifyRoomBookingPreArrivalReminder,
+    notifyRoomBookingSameDayReminder,
+} from "#src/utils/booking-emails";
+import { getWatDayRange, utcToWatYmd } from "#src/utils/wat-date";
 import cron from "node-cron";
 
 // =========================
@@ -51,6 +53,7 @@ export const expirePendingBookings = async () => {
 
         if (result.modifiedCount > 0) {
             expiredCount++;
+            await notifyRoomBookingExpiry(String(booking._id), "expired");
         }
     }
 
@@ -129,6 +132,10 @@ export const cancelExpiredHolds = async () => {
 
         if (result.modifiedCount > 0) {
             cancelledCount++;
+            await notifyRoomBookingExpiry(
+                String(booking._id),
+                "hold_expired",
+            );
         }
     }
 
@@ -139,41 +146,25 @@ export const cancelExpiredHolds = async () => {
 // =========================
 // 4️⃣ Send booking reminders
 // =========================
-const sendBookingReminders = async () => {
-    const now = new Date();
-
+export const sendBookingReminders = async (referenceNow: Date = new Date()) => {
     const twentyFourHoursFromNow = new Date(
-        now.getTime() + 24 * 60 * 60 * 1000,
+        referenceNow.getTime() + 24 * 60 * 60 * 1000,
     );
 
     // Find bookings happening within next 24 hours
     const bookings = await Booking.find({
         status: "confirmed",
         checkInDate: {
-            $gte: now,
+            $gte: referenceNow,
             $lte: twentyFourHoursFromNow,
         },
-        "reminders.oneDayReminderSent": false,
-    }).populate("userId");
+        "reminders.oneDayReminderSent": { $ne: true },
+    }).select("_id");
 
     await Promise.all(
-        bookings.map(async (booking: any) => {
-            if (!booking.userId?.email) return;
-
-            await sendBookingReminderEmail(
-                booking.userId.email,
-                booking.userId.fullName || "Guest",
-                new Date(booking.checkInDate).toDateString(),
-                booking.roomTypeId.name,
-                booking.numberOfGuests,
-            );
-
-            booking.reminders.oneDayReminderSent = true;
-
-            await booking.save();
-
-            console.log(`📧 Reminder sent to ${booking.userId.email}`);
-        }),
+        bookings.map((booking: any) =>
+            notifyRoomBookingPreArrivalReminder(booking._id.toString()),
+        ),
     );
 
     console.log("📨 Booking reminders processed");
@@ -182,37 +173,25 @@ const sendBookingReminders = async () => {
 // =========================
 // 5️⃣ ACTIVE DAY REMINDER EMAIL
 // =========================
-const sendActiveBookingReminders = async () => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
+export const sendActiveBookingReminders = async (
+    referenceNow: Date = new Date(),
+) => {
+    const watToday = utcToWatYmd(referenceNow);
+    const { startUtc, endUtc } = getWatDayRange(watToday);
 
     const activeBookings = await Booking.find({
         status: "confirmed",
         checkInDate: {
-            $gte: todayStart,
-            $lte: todayEnd,
+            $gte: startUtc,
+            $lt: endUtc,
         },
-        "reminders.sameDayReminderSent": false,
-    }).populate("userId roomTypeId");
+        "reminders.sameDayReminderSent": { $ne: true },
+    }).select("_id");
 
     await Promise.all(
-        activeBookings.map(async (b: any) => {
-            if (!b.userId?.email) return;
-
-            await sendActiveBookingReminderEmail(
-                b.userId.email,
-                b.userId.fullName || "Guest",
-                new Date(b.checkInDate).toDateString(),
-                b.roomTypeId?.name || "Room",
-                b.numberOfGuests,
-            );
-
-            b.reminders.sameDayReminderSent = true;
-            await b.save();
-        }),
+        activeBookings.map((b: any) =>
+            notifyRoomBookingSameDayReminder(b._id.toString()),
+        ),
     );
 
     console.log("📑 Booking lifecycle + reminders executed");

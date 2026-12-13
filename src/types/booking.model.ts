@@ -57,5 +57,7 @@ export interface IBooking extends Document {
 
     surveySent: boolean;
 
+    notifications?: Record<string, any>;
+
     isDeleted: boolean;
 }

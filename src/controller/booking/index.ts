@@ -4,9 +4,11 @@ import { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
 import RoomType from "#src/models/room-type";
 import Room from "#src/models/room";
-import { sendCheckoutSurveyEmail } from "#src/utils/mails";
-import { GOOGLE_FORMS_FEEDBACK_URL } from "#src/utils/constants";
-import { IUser } from "#src/types/user.model";
+import {
+    notifyRoomBookingCancellation,
+    notifyRoomBookingCheckoutSurvey,
+    notifyRoomBookingStatus,
+} from "#src/utils/booking-emails";
 
 // ----------------------
 // Create Booking
@@ -102,6 +104,16 @@ export const createBooking: RequestHandler = async (req, res, next) => {
                 }
             }
 
+            if (
+                room.status === "maintenance" ||
+                room.status === "inactive" ||
+                room.isAvailable === false
+            ) {
+                return res.status(400).json({
+                    message: `Room is unavailable for booking (status: ${room.status})`,
+                });
+            }
+
             // Validate room availability for date range
             const overlapping = await Booking.findOne({
                 roomId: roomId,
@@ -130,7 +142,7 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             const rooms = await Room.find({
                 roomTypeId,
                 hotelId: hotel._id,
-                status: "active",
+                status: { $in: ["active", "dirty"] },
                 isAvailable: true,
             });
 
@@ -184,7 +196,12 @@ export const createBooking: RequestHandler = async (req, res, next) => {
         // Adjust these prices to match your hotel's actual rates
 
         let mealsTotalPerDay = 0;
-        const guestCount = Number(numberOfGuests) || 1;
+        const additionalGuests = Array.isArray(guests) ? guests : [];
+        // Account-based bookings always count the account holder (1) + additional guests.
+        // Manual/admin bookings without userId preserve the supplied guest count.
+        const guestCount = userId
+            ? 1 + additionalGuests.length
+            : Math.max(Number(numberOfGuests) || additionalGuests.length || 1, 1);
 
         if (allInclusive) {
             // If All-Inclusive is true, we usually ignore individual meal selections
@@ -206,10 +223,10 @@ export const createBooking: RequestHandler = async (req, res, next) => {
             roomTypeId,
             roomId: assignedRoomId,
             hotelId: hotel._id,
-            guests: guests || [],
+            guests: additionalGuests,
             checkInDate,
             checkOutDate,
-            numberOfGuests,
+            numberOfGuests: guestCount,
             bookingType,
             phone,
             amount,
@@ -223,6 +240,21 @@ export const createBooking: RequestHandler = async (req, res, next) => {
         // STEP 7 — Save Booking
         // -----------------------------
         const booking = await Booking.create(bookingObj);
+
+        if (booking.userId) {
+            await booking.populate("userId", "fullName email");
+        }
+
+        if (
+            booking.status === "pending" ||
+            booking.status === "hold" ||
+            booking.status === "confirmed"
+        ) {
+            await notifyRoomBookingStatus(
+                String(booking._id),
+                booking.status,
+            );
+        }
 
         return res.status(201).json({
             message: "Booking created successfully",
@@ -517,27 +549,38 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             });
         }
 
-        // =========================
-        // Send checkout survey
-        // =========================
-        if (status === "checked-out" && !booking.surveySent) {
-            await booking.populate("userId");
-
-            const user = booking.userId as unknown as IUser;
-
-            if (user?.email) {
-                await sendCheckoutSurveyEmail(
-                    user.email,
-                    user.fullName || "Guest",
-                    GOOGLE_FORMS_FEEDBACK_URL,
-                );
-
-                booking.surveySent = true;
-            }
-        }
+        const previousStatus = booking.status;
 
         booking.status = status;
         await booking.save();
+
+        // Automatically mark assigned room dirty on genuine checkout transition
+        if (
+            status === "checked-out" &&
+            previousStatus !== "checked-out" &&
+            booking.roomId
+        ) {
+            await Room.findByIdAndUpdate(booking.roomId, {
+                $set: {
+                    status: "dirty",
+                    statusChangedBy: null,
+                },
+            });
+        }
+
+        // =========================
+        // Post-persistence transactional notifications (non-blocking)
+        // =========================
+        if (
+            (status === "confirmed" || status === "hold") &&
+            previousStatus !== status
+        ) {
+            await notifyRoomBookingStatus(String(booking._id), status);
+        } else if (status === "cancelled" && previousStatus !== "cancelled") {
+            await notifyRoomBookingCancellation(String(booking._id));
+        } else if (status === "checked-out" && !booking.surveySent) {
+            await notifyRoomBookingCheckoutSurvey(String(booking._id));
+        }
 
         return res.status(200).json({
             message: "Booking status updated",
@@ -698,11 +741,11 @@ export const checkAvailability: RequestHandler = async (req, res, next) => {
 
         const hotel = await getOrCreateDefaultHotel();
 
-        // 2. Find all active rooms of this type
+        // 2. Find all bookable rooms of this type (dirty rooms remain eligible for future bookings)
         const rooms = await Room.find({
             roomTypeId,
             hotelId: hotel._id,
-            status: "active",
+            status: { $in: ["active", "dirty"] },
             isAvailable: true,
         });
 

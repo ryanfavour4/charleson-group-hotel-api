@@ -54,6 +54,11 @@ const paymentSchema = new Schema<IPayment>(
         metadata: {
             type: Schema.Types.Mixed,
         },
+
+        notifications: {
+            type: Schema.Types.Mixed,
+            default: {},
+        },
     },
     { timestamps: true },
 );

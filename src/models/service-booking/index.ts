@@ -102,6 +102,8 @@ const serviceBookingSchema = new Schema<IServiceBooking>(
 
         adminNotes: { type: String, trim: true },
 
+        notifications: { type: Schema.Types.Mixed, default: {} },
+
         isDeleted: { type: Boolean, default: false },
     },
     {

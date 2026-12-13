@@ -1,4 +1,4 @@
-import { Schema } from "mongoose";
+import { Schema, Types } from "mongoose";
 
 export interface IRoomDocument extends Document {
     roomNumber: string; // e.g. "002", "A-12"
@@ -8,6 +8,7 @@ export interface IRoomDocument extends Document {
     floor?: string;
     isAvailable: boolean; // true if not currently assigned/blocked
     status: "active" | "maintenance" | "dirty" | "inactive";
+    statusChangedBy?: Types.ObjectId | null;
     notes?: string;
     createdAt?: Date;
     updatedAt?: Date;

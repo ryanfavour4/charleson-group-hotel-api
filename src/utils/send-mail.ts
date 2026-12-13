@@ -1,7 +1,7 @@
 import { getEnv } from "#src/utils/env";
 // import nodemailer from "nodemailer";
 
-interface MailOptions {
+export interface MailOptions {
     to: string;
     subject: string;
     html: string;
@@ -57,10 +57,48 @@ interface MailOptions {
 
 import { Resend } from "resend";
 
-const resend = new Resend(getEnv("RESEND_API_KEY"));
+export interface SafeMailResult {
+    ok: boolean;
+    messageId?: string;
+    error?: string;
+    skipped?: boolean;
+}
+
+export type MailTransportFn = (
+    options: MailOptions,
+) => Promise<{ id?: string } | null | undefined>;
+
+let resendClient: Resend | null = null;
+let testMailTransport: MailTransportFn | null = null;
+
+function getResendClient(): Resend {
+    if (!resendClient) {
+        resendClient = new Resend(getEnv("RESEND_API_KEY"));
+    }
+    return resendClient;
+}
+
+/**
+ * Allows automated tests to intercept outgoing emails without contacting Resend.
+ */
+export function setMailTransportForTest(transport: MailTransportFn | null) {
+    testMailTransport = transport;
+}
+
+function maskEmailForLog(email: string): string {
+    const trimmed = String(email || "").trim();
+    const atIdx = trimmed.indexOf("@");
+    if (atIdx <= 1) return "***";
+    return `${trimmed[0]}***${trimmed.slice(atIdx)}`;
+}
 
 export default async function sendMail({ to, subject, html }: MailOptions) {
+    if (testMailTransport) {
+        return await testMailTransport({ to, subject, html });
+    }
+
     try {
+        const resend = getResendClient();
         const { data, error } = await resend.emails.send({
             from: `Charleson Luxury Hotel <${getEnv("SMTP_USER")}>`,
             to,
@@ -69,14 +107,43 @@ export default async function sendMail({ to, subject, html }: MailOptions) {
         });
 
         if (error) {
-            console.error("❌ Error sending email:", error);
-            throw new Error(error.message);
+            console.error("❌ Error sending email:", error.message || error);
+            throw new Error(error.message || "Email provider rejected message");
         }
 
         console.log("📧 Email sent:", data?.id);
         return data;
     } catch (err) {
-        console.error("❌ Email failed:", err);
+        console.error("❌ Email failed:", err instanceof Error ? err.message : err);
         throw err;
+    }
+}
+
+/**
+ * Non-throwing wrapper for transactional emails.
+ * Logs failures with operational context without exposing credentials or secrets.
+ */
+export async function sendMailSafely(
+    options: MailOptions,
+    context?: { event?: string; entityId?: string },
+): Promise<SafeMailResult> {
+    try {
+        const data = await sendMail(options);
+        return {
+            ok: true,
+            messageId: data?.id,
+        };
+    } catch (err: any) {
+        const message = err?.message || "Unknown email delivery error";
+        console.error("❌ Transactional email failed", {
+            event: context?.event || "unknown",
+            entityId: context?.entityId || "unknown",
+            recipient: maskEmailForLog(options.to),
+            error: message,
+        });
+        return {
+            ok: false,
+            error: message,
+        };
     }
 }
