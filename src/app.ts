@@ -49,6 +49,7 @@ const allowedOrigins = [
     "https://charlesongroups.com", // prod
     "https://charlsonluxuryhotels.com", // prod
     "https://www.charlsonluxuryhotels.com", // prod
+    "https://api.charlsonluxuryhotels.com", // prod
     "https://beautiful-luxury-hotel-demo-webapp.vercel.app", // demo
 ];
 
@@ -136,7 +137,7 @@ app.get("/", (_, res) =>
     res
         .status(200)
         .json(
-            `Welcome to Charleson's Group Hotel API. Visit /docs for Swagger documentation.`,
+            `Welcome to Charleson's Group Hotel API. Visit /docs for Swagger documentation. Explore the API endpoints and enjoy your stay!`,
         ),
 );
 
