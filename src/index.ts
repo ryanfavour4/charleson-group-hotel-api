@@ -1,5 +1,5 @@
 import "module-alias/register";
-import app from "./app";
+import app, { corsOriginValidator } from "./app";
 import http from "http";
 import { Server } from "socket.io";
 import initSocket from "./socket";
@@ -13,9 +13,10 @@ const PORT = getEnv("PORT");
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: ["*"],
+        origin: corsOriginValidator,
         methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
         allowedHeaders: ["Content-Type", "Authorization"],
+        credentials: true,
     },
 });
 

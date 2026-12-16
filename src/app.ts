@@ -53,23 +53,28 @@ const allowedOrigins = [
     "https://beautiful-luxury-hotel-demo-webapp.vercel.app", // demo
 ];
 
+export const corsOriginValidator = function (
+    origin: string | undefined,
+    callback: (err: Error | null, allow?: boolean) => void,
+) {
+    if (isDevEnv()) return callback(null, true);
+
+    if (!origin) return callback(null, true); // allow mobile / postman
+
+    if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+    }
+
+    console.log("❌🔀 CORS BLOCKED:", origin);
+    return callback(
+        new Error("❌🔀 CORS not allowed from this origin"),
+    );
+};
+
 // Middleware setup
 app.use(
     cors({
-        origin: function (origin, callback) {
-            if (isDevEnv()) return callback(null, true);
-
-            if (!origin) return callback(null, true); // allow mobile / postman
-
-            if (allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
-
-            console.log("❌🔀 CORS BLOCKED:", origin);
-            return callback(
-                new Error("❌🔀 CORS not allowed from this origin"),
-            );
-        },
+        origin: corsOriginValidator,
         credentials: true, // important if you’re using cookies or sessions
     }),
 );
