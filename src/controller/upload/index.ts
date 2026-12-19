@@ -1,17 +1,21 @@
-import jwt from "jsonwebtoken";
 import {
     deleteFromCloudinary,
     uploadBufferToCloudinary,
 } from "#src/configs/cloudinary";
+import ChatConversation from "#src/models/chat-conversation";
 import Upload from "#src/models/upload";
-import { getEnv } from "#src/utils/env";
+import {
+    canActorAccessConversation,
+    resolveActorFromRequest,
+} from "#src/controller/chat/service";
 import genId from "#src/utils/nanoid";
 import {
     allowedMime,
+    detectAllowedChatImageFormat,
     resolveUploadFolder,
 } from "#src/utils/resolve-upload-folder";
 import { Request, RequestHandler, Response } from "express";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 
 /**
  * Accepts: multipart/form-data
@@ -26,12 +30,58 @@ export const uploadFiles = async (req: Request, res: Response) => {
     try {
         const files = (req.files as Express.Multer.File[]) || [];
         const ownerId = (req.user as any)?._id || (req.admin as any)?._id;
-        const { type } = req.body;
+        const { type, conversationId } = req.body as {
+            type?: string;
+            conversationId?: string;
+        };
 
         if (!type)
             return res.status(400).json({ message: "Upload type is required" });
         if (!files.length)
             return res.status(400).json({ message: "No files uploaded" });
+
+        // Validate chat-image specific limits and conversation authorisation BEFORE Cloudinary
+        let validatedConversationId: Types.ObjectId | undefined;
+        if (type === "chat-image") {
+            if (files.length > 3) {
+                return res.status(400).json({
+                    message: "Maximum 3 images allowed per message",
+                });
+            }
+
+            if (!conversationId || !Types.ObjectId.isValid(conversationId)) {
+                return res.status(400).json({
+                    message: "Valid conversationId is required for chat-image",
+                });
+            }
+
+            const actor = resolveActorFromRequest(req);
+            if (!actor) {
+                return res.status(401).json({ message: "Unauthorized" });
+            }
+
+            const conversation =
+                await ChatConversation.findById(conversationId).select(
+                    "guestId isClosed",
+                );
+            if (!conversation) {
+                return res
+                    .status(404)
+                    .json({ message: "Conversation not found" });
+            }
+
+            if (!canActorAccessConversation(actor, conversation)) {
+                return res.status(403).json({ message: "Forbidden" });
+            }
+
+            if (conversation.isClosed) {
+                return res
+                    .status(400)
+                    .json({ message: "Conversation is closed" });
+            }
+
+            validatedConversationId = conversation._id as Types.ObjectId;
+        }
 
         // Validate mime types for this type (if whitelist exists)
         const whitelist = allowedMime[type];
@@ -49,8 +99,24 @@ export const uploadFiles = async (req: Request, res: Response) => {
             }
         }
 
-        // Optional per-type size limits (example)
+        // Per-type size and content limits
         for (const f of files) {
+            if (type === "chat-image") {
+                if (f.size > 15 * 1024 * 1024) {
+                    return res.status(422).json({
+                        message: "Chat images must be <= 15MB",
+                        file: f.originalname,
+                    });
+                }
+                const detectedFormat = detectAllowedChatImageFormat(f.buffer);
+                if (!detectedFormat) {
+                    return res.status(422).json({
+                        message:
+                            "Invalid image content. Only valid JPEG, PNG, and WebP images are allowed.",
+                        file: f.originalname,
+                    });
+                }
+            }
             if (type === "profile" && f.size > 5 * 1024 * 1024) {
                 return res.status(422).json({
                     message: "Profile images must be <= 5MB",
@@ -65,41 +131,74 @@ export const uploadFiles = async (req: Request, res: Response) => {
             }
         }
 
-        const folder = resolveUploadFolder(type, ownerId);
+        const folder = resolveUploadFolder(
+            type,
+            type === "chat-image" && validatedConversationId
+                ? validatedConversationId.toString()
+                : ownerId,
+        );
         const results = [];
+        const createdUploadsInBatch: Array<{
+            id: string;
+            publicId: string;
+            resourceType: "image" | "video" | "raw";
+        }> = [];
 
-        for (const f of files) {
-            // create stable asset id
-            const assetId = genId();
-            // choose public id for clarity
-            const publicId = `${type}-${assetId}`;
+        try {
+            for (const f of files) {
+                // create stable asset id
+                const assetId = genId();
+                // choose public id for clarity
+                const publicId = `${type}-${assetId}`;
 
-            // ask cloudinary to auto-detect resource type
-            const uploadRes = await uploadBufferToCloudinary(f.buffer, {
-                folder,
-                public_id: publicId,
-                asset_id: assetId,
-                resource_type: "auto",
-            });
+                const uploadRes = await uploadBufferToCloudinary(f.buffer, {
+                    folder,
+                    public_id: publicId,
+                    asset_id: assetId,
+                    resource_type: type === "chat-image" ? "image" : "auto",
+                });
 
-            // build payload to save to Mongo
-            const payload = {
-                url: uploadRes.secure_url,
-                publicId: uploadRes.public_id,
-                assetId: uploadRes.asset_id || assetId,
-                type,
-                resourceType: uploadRes.resource_type,
-                ownerId: ownerId || null,
-                ownerModel: req.user ? "User" : "Admin", // check for user not admin, the admin can be either a staff or admin by role (req.admin.role ["staff" | "admin"]).
-            };
+                // build payload to save to Mongo
+                const payload = {
+                    url: uploadRes.secure_url,
+                    publicId: uploadRes.public_id,
+                    assetId: uploadRes.asset_id || assetId,
+                    type,
+                    resourceType: uploadRes.resource_type,
+                    ownerId: ownerId || null,
+                    ownerModel: req.user ? "User" : "Admin",
+                    ...(validatedConversationId
+                        ? { conversationId: validatedConversationId }
+                        : {}),
+                };
 
-            const saved = await Upload.create(payload);
-            const populated = await Upload.findById(saved._id).populate({
-                path: "ownerId",
-                select: "fullName email role",
-            });
+                const saved = await Upload.create(payload);
+                createdUploadsInBatch.push({
+                    id: String(saved._id),
+                    publicId: saved.publicId,
+                    resourceType: saved.resourceType,
+                });
+                const populated = await Upload.findById(saved._id).populate({
+                    path: "ownerId",
+                    select: "fullName email role",
+                });
 
-            results.push(populated);
+                results.push(populated);
+            }
+        } catch (batchErr) {
+            for (const item of createdUploadsInBatch) {
+                try {
+                    await deleteFromCloudinary(item.publicId, item.resourceType);
+                    await Upload.findByIdAndDelete(item.id);
+                } catch (cleanupErr) {
+                    console.error(
+                        "Failed to clean up partial upload batch item:",
+                        item.id,
+                        cleanupErr,
+                    );
+                }
+            }
+            throw batchErr;
         }
 
         return res

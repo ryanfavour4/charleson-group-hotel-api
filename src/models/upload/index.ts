@@ -22,6 +22,10 @@ const uploadSchema = new Schema<IUploadTypes>(
             type: String,
             enum: ["User", "Admin"],
         },
+        conversationId: {
+            type: Schema.Types.ObjectId,
+            ref: "ChatConversation",
+        },
 
         uploadedAt: { type: Date, default: Date.now },
     },

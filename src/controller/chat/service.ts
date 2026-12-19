@@ -1,7 +1,10 @@
+import { Request } from "express";
 import { Types } from "mongoose";
+import { deleteFromCloudinary } from "#src/configs/cloudinary";
 import Booking from "#src/models/booking";
 import ChatConversation from "#src/models/chat-conversation";
 import ChatMessage from "#src/models/chat-message";
+import Upload from "#src/models/upload";
 import { IChatConversation } from "#src/types/chat-conversation.model";
 import { getIO } from "#src/socket";
 
@@ -10,6 +13,42 @@ export type ChatActor =
     | { kind: "admin"; id: string; role: string; fullName: string };
 
 export const MAX_CHAT_MESSAGE_LENGTH = 2000;
+export const MAX_CHAT_ATTACHMENTS = 3;
+
+export function resolveActorFromRequest(req: Request): ChatActor | null {
+    const user = req.user as
+        | {
+              _id?: Types.ObjectId | string;
+              fullName?: string;
+              firstName?: string;
+              lastName?: string;
+          }
+        | undefined;
+    if (user?._id) {
+        return {
+            kind: "user",
+            id: String(user._id),
+            fullName:
+                user.fullName ||
+                `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+                "Guest",
+        };
+    }
+
+    const admin = req.admin as
+        | { _id?: Types.ObjectId | string; role?: string; fullName?: string }
+        | undefined;
+    if (admin?._id) {
+        return {
+            kind: "admin",
+            id: String(admin._id),
+            role: admin.role || "staff",
+            fullName: admin.fullName || "Hotel Staff",
+        };
+    }
+
+    return null;
+}
 
 export function canActorAccessConversation(
     actor: ChatActor,
@@ -152,6 +191,103 @@ export async function createOrGetBookingConversation(
     }
 }
 
+function extractAttachmentUploadIds(
+    attachments: unknown,
+): { error: string } | { uploadIds: string[] } {
+    if (attachments === undefined || attachments === null) {
+        return { uploadIds: [] };
+    }
+    if (!Array.isArray(attachments)) {
+        return { error: "Attachments must be an array" };
+    }
+    if (attachments.length > MAX_CHAT_ATTACHMENTS) {
+        return {
+            error: `Maximum ${MAX_CHAT_ATTACHMENTS} images allowed per message`,
+        };
+    }
+
+    const uploadIds: string[] = [];
+    for (const item of attachments) {
+        if (typeof item === "string") {
+            if (!Types.ObjectId.isValid(item)) {
+                return { error: "Invalid attachment uploadId" };
+            }
+            uploadIds.push(item);
+            continue;
+        }
+        if (item && typeof item === "object") {
+            const entry = item as { uploadId?: unknown; type?: unknown };
+            if (entry.type !== undefined && entry.type !== "image") {
+                return { error: "Only image attachments are supported" };
+            }
+            if (
+                typeof entry.uploadId !== "string" ||
+                !Types.ObjectId.isValid(entry.uploadId)
+            ) {
+                return { error: "Invalid attachment uploadId" };
+            }
+            uploadIds.push(entry.uploadId);
+            continue;
+        }
+        return { error: "Invalid attachment format" };
+    }
+
+    if (new Set(uploadIds).size !== uploadIds.length) {
+        return { error: "Duplicate attachment uploadIds are not allowed" };
+    }
+
+    return { uploadIds };
+}
+
+export async function cleanupAbandonedChatUploads(
+    actor: ChatActor,
+    conversationId: string,
+    uploadIds: string[],
+): Promise<void> {
+    const validIds = uploadIds.filter((id) => Types.ObjectId.isValid(id));
+    if (!validIds.length || !Types.ObjectId.isValid(conversationId)) return;
+
+    const senderModel = actor.kind === "user" ? "User" : "Admin";
+    const objectIds = validIds.map((id) => new Types.ObjectId(id));
+
+    const candidates = await Upload.find({
+        _id: { $in: objectIds },
+        type: "chat-image",
+        ownerId: new Types.ObjectId(actor.id),
+        ownerModel: senderModel,
+        conversationId: new Types.ObjectId(conversationId),
+    });
+
+    for (const upload of candidates) {
+        try {
+            const alreadyReferenced = await ChatMessage.exists({
+                "attachments.uploadId": upload._id,
+            });
+            if (alreadyReferenced) continue;
+
+            const cloudRes = await deleteFromCloudinary(
+                upload.publicId,
+                upload.resourceType,
+            );
+            if (cloudRes?.result !== "ok" && cloudRes?.result !== "not_found") {
+                console.error(
+                    "Failed to delete abandoned chat upload from Cloudinary:",
+                    String(upload._id),
+                    cloudRes,
+                );
+                continue;
+            }
+            await Upload.findByIdAndDelete(upload._id);
+        } catch (cleanupErr) {
+            console.error(
+                "Error cleaning up abandoned chat upload:",
+                String(upload._id),
+                cleanupErr,
+            );
+        }
+    }
+}
+
 export async function persistAndBroadcastMessage(
     actor: ChatActor,
     params: {
@@ -169,20 +305,26 @@ export async function persistAndBroadcastMessage(
         return { status: 400, error: "Valid conversationId is required" };
     }
 
-    if (Array.isArray(attachments) && attachments.length > 0) {
-        return { status: 400, error: "Attachments are not supported" };
+    const parsedAttachments = extractAttachmentUploadIds(attachments);
+    if ("error" in parsedAttachments) {
+        return { status: 400, error: parsedAttachments.error };
+    }
+    const { uploadIds } = parsedAttachments;
+
+    if (text !== undefined && text !== null && typeof text !== "string") {
+        return { status: 400, error: "Message text must be a string" };
     }
 
-    if (typeof text !== "string") {
-        return { status: 400, error: "Message text is required" };
-    }
-
-    const sanitizedText = text.trim();
-    if (!sanitizedText) {
-        return { status: 400, error: "Message text cannot be empty" };
+    const sanitizedText = typeof text === "string" ? text.trim() : "";
+    if (!sanitizedText && uploadIds.length === 0) {
+        return {
+            status: 400,
+            error: "Message text or at least one image is required",
+        };
     }
 
     if (sanitizedText.length > MAX_CHAT_MESSAGE_LENGTH) {
+        await cleanupAbandonedChatUploads(actor, conversationId, uploadIds);
         return {
             status: 400,
             error: `Message cannot exceed ${MAX_CHAT_MESSAGE_LENGTH} characters`,
@@ -199,26 +341,98 @@ export async function persistAndBroadcastMessage(
     }
 
     if (conversation.isClosed) {
+        await cleanupAbandonedChatUploads(actor, conversationId, uploadIds);
         return { status: 400, error: "Conversation is closed" };
     }
 
     const senderModel = actor.kind === "user" ? "User" : "Admin";
-    const message = await ChatMessage.create({
-        conversationId: conversation._id,
-        senderId: new Types.ObjectId(actor.id),
-        senderModel,
-        text: sanitizedText,
-        attachments: [],
-    });
+    const uploadObjectIds = uploadIds.map((id) => new Types.ObjectId(id));
 
-    conversation.lastMessage = sanitizedText;
-    conversation.lastMessageAt = message.createdAt;
-    conversation.lastMessageSenderModel = senderModel;
-    setActorReadTimestamp(conversation, actor, message.createdAt);
-    await conversation.save();
+    if (uploadObjectIds.length > 0) {
+        const uploads = await Upload.find({
+            _id: { $in: uploadObjectIds },
+        }).lean();
+
+        if (uploads.length !== uploadObjectIds.length) {
+            return {
+                status: 400,
+                error: "One or more image attachments were not found",
+            };
+        }
+
+        for (const upload of uploads) {
+            if (
+                upload.type !== "chat-image" ||
+                upload.resourceType !== "image"
+            ) {
+                return {
+                    status: 400,
+                    error: "Only chat-image uploads can be attached",
+                };
+            }
+            if (
+                upload.ownerId?.toString() !== actor.id ||
+                upload.ownerModel !== senderModel
+            ) {
+                return {
+                    status: 403,
+                    error: "You do not own one or more attached images",
+                };
+            }
+            if (
+                upload.conversationId?.toString() !==
+                String(conversation._id)
+            ) {
+                return {
+                    status: 400,
+                    error: "Attached image does not belong to this conversation",
+                };
+            }
+        }
+
+        const alreadyUsed = await ChatMessage.exists({
+            "attachments.uploadId": { $in: uploadObjectIds },
+        });
+        if (alreadyUsed) {
+            return {
+                status: 400,
+                error: "One or more image attachments have already been used",
+            };
+        }
+    }
+
+    const attachmentDocs = uploadObjectIds.map((uploadId) => ({
+        uploadId,
+        type: "image" as const,
+    }));
+
+    let message;
+    try {
+        message = await ChatMessage.create({
+            conversationId: conversation._id,
+            senderId: new Types.ObjectId(actor.id),
+            senderModel,
+            text: sanitizedText,
+            attachments: attachmentDocs,
+        });
+
+        conversation.lastMessage =
+            sanitizedText ||
+            (attachmentDocs.length === 1
+                ? "Sent an image"
+                : `Sent ${attachmentDocs.length} images`);
+        conversation.lastMessageAt = message.createdAt;
+        conversation.lastMessageSenderModel = senderModel;
+        setActorReadTimestamp(conversation, actor, message.createdAt);
+        await conversation.save();
+    } catch (err) {
+        await cleanupAbandonedChatUploads(actor, conversationId, uploadIds);
+        throw err;
+    }
 
     const populated = await ChatMessage.findById(message._id)
         .populate("senderId", "fullName firstName lastName avatar role")
+        .populate("attachments.uploadId", "url publicId resourceType type")
         .lean();
 
     const messagePayload = (populated || message.toObject()) as Record<

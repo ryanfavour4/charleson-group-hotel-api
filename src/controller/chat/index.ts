@@ -9,38 +9,9 @@ import {
     computeUnreadCount,
     createOrGetBookingConversation,
     persistAndBroadcastMessage,
+    resolveActorFromRequest,
     setActorReadTimestamp,
 } from "./service";
-
-function resolveActorFromRequest(req: Request): ChatActor | null {
-    const user = req.user as
-        | { _id?: Types.ObjectId | string; fullName?: string; firstName?: string; lastName?: string }
-        | undefined;
-    if (user?._id) {
-        return {
-            kind: "user",
-            id: String(user._id),
-            fullName:
-                user.fullName ||
-                `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-                "Guest",
-        };
-    }
-
-    const admin = req.admin as
-        | { _id?: Types.ObjectId | string; role?: string; fullName?: string }
-        | undefined;
-    if (admin?._id) {
-        return {
-            kind: "admin",
-            id: String(admin._id),
-            role: admin.role || "staff",
-            fullName: admin.fullName || "Hotel Staff",
-        };
-    }
-
-    return null;
-}
 
 // ----------------------
 // Create or Get Conversation (one per booking)
@@ -216,6 +187,10 @@ export const getMessages: RequestHandler = async (req, res, next) => {
                 isDeleted: { $ne: true },
             })
                 .populate("senderId", "fullName firstName lastName avatar role")
+                .populate(
+                    "attachments.uploadId",
+                    "url publicId resourceType type",
+                )
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limitNum)

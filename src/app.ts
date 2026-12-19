@@ -29,6 +29,7 @@ import supportRoutes from "./routes/support";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
+app.set("trust proxy", 1);
 
 const allowedOrigins = [
     "http://localhost:2025", // frontend dev
