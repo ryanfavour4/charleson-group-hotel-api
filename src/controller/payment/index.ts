@@ -309,12 +309,41 @@ export const initializePayment: RequestHandler<
 
         // if the room booking is exists fetch the booking with that ID and verify that booking id and the amount, also do the same for service booking id
         if (roomBookingId) {
-            const booking = await Booking.findById(roomBookingId);
+            const booking = await Booking.findById(roomBookingId).session(session);
             if (!booking) {
+                if (session.inTransaction()) await session.abortTransaction();
                 return res
                     .status(404)
                     .json({ message: "Room booking not found." });
             }
+
+            if (booking.paymentStatus === "paid") {
+                if (session.inTransaction()) await session.abortTransaction();
+                return res.status(400).json({
+                    message: "This booking has already been paid for.",
+                });
+            }
+
+            if (booking.status === "cancelled" || booking.status === "expired") {
+                if (session.inTransaction()) await session.abortTransaction();
+                return res.status(400).json({
+                    message: `Cannot initialize payment for a ${booking.status} booking.`,
+                });
+            }
+
+            const existingSuccessfulPayment = await Payment.findOne({
+                roomBookingId,
+                status: "successful",
+            }).session(session);
+
+            if (existingSuccessfulPayment) {
+                if (session.inTransaction()) await session.abortTransaction();
+                return res.status(400).json({
+                    message:
+                        "A successful payment has already been recorded for this booking.",
+                });
+            }
+
             if (booking.amount !== amount) {
                 amount = Number(booking.amount);
             }
@@ -322,12 +351,34 @@ export const initializePayment: RequestHandler<
 
         if (serviceBookingId) {
             const serviceBooking =
-                await ServiceBooking.findById(serviceBookingId);
+                await ServiceBooking.findById(serviceBookingId).session(session);
             if (!serviceBooking) {
+                if (session.inTransaction()) await session.abortTransaction();
                 return res
                     .status(404)
                     .json({ message: "Service booking not found." });
             }
+
+            if (serviceBooking.paymentStatus === "paid") {
+                if (session.inTransaction()) await session.abortTransaction();
+                return res.status(400).json({
+                    message: "This service booking has already been paid for.",
+                });
+            }
+
+            const existingSuccessfulServicePayment = await Payment.findOne({
+                serviceBookingId,
+                status: "successful",
+            }).session(session);
+
+            if (existingSuccessfulServicePayment) {
+                if (session.inTransaction()) await session.abortTransaction();
+                return res.status(400).json({
+                    message:
+                        "A successful payment has already been recorded for this service booking.",
+                });
+            }
+
             if (serviceBooking.amount !== amount) {
                 amount = Number(serviceBooking.amount);
             }
