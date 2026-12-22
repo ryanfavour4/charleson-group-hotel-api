@@ -1,5 +1,6 @@
 import { RequestHandler } from "express";
 import Booking from "#src/models/booking";
+import Payment from "#src/models/payment";
 import { Types } from "mongoose";
 import { getOrCreateDefaultHotel } from "../hotel";
 import RoomType from "#src/models/room-type";
@@ -586,6 +587,551 @@ export const updateBookingStatus: RequestHandler = async (req, res, next) => {
             message: "Booking status updated",
             booking,
         });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Update Unpaid Booking (pending / hold)
+// ----------------------
+export const updateUnpaidBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID" });
+        }
+
+        const {
+            checkInDate,
+            checkOutDate,
+            guests,
+            breakfast,
+            dinner,
+            allInclusive,
+        } = req.body as {
+            checkInDate?: string | Date;
+            checkOutDate?: string | Date;
+            guests?: Array<{
+                firstName?: string;
+                lastName?: string;
+                email?: string;
+                phoneNumber?: string;
+            }>;
+            breakfast?: boolean;
+            dinner?: boolean;
+            allInclusive?: boolean;
+        };
+
+        const isStaffOrAdmin = Boolean(
+            req.admin &&
+                ["admin", "staff", "super-admin"].includes(req.admin.role || ""),
+        );
+        const currentUserId =
+            (req.user as any)?._id?.toString() ||
+            (req.user as any)?.id?.toString();
+
+        if (!isStaffOrAdmin && !currentUserId) {
+            return res.status(401).json({ message: "Unauthorized access" });
+        }
+
+        if (guests !== undefined && !Array.isArray(guests)) {
+            return res
+                .status(400)
+                .json({ message: "Guests must be an array" });
+        }
+
+        if (Array.isArray(guests)) {
+            for (const g of guests) {
+                if (!g?.firstName?.trim() || !g?.lastName?.trim()) {
+                    return res.status(400).json({
+                        message:
+                            "Each additional guest must include a firstName and lastName",
+                    });
+                }
+            }
+        }
+
+        const maxRetries = 2;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            const session = await Booking.startSession();
+            session.startTransaction();
+
+            try {
+                const booking = await Booking.findById(id).session(session);
+                if (!booking) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res
+                        .status(404)
+                        .json({ message: "Booking not found" });
+                }
+
+                if (!isStaffOrAdmin) {
+                    const bookingUserId = booking.userId?.toString();
+                    if (!bookingUserId || bookingUserId !== currentUserId) {
+                        if (session.inTransaction()) {
+                            await session.abortTransaction();
+                        }
+                        return res.status(403).json({
+                            message:
+                                "Access forbidden: You do not have permission to modify this booking",
+                        });
+                    }
+                }
+
+                if (!["pending", "hold"].includes(booking.status)) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: `Cannot modify a booking with status '${booking.status}'`,
+                    });
+                }
+
+                if (booking.paymentStatus === "paid") {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message:
+                            "Cannot modify a booking that has already been paid for",
+                    });
+                }
+
+                const hasSuccessfulPayment = await Payment.exists({
+                    roomBookingId: booking._id,
+                    status: "successful",
+                }).session(session);
+
+                if (hasSuccessfulPayment) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message:
+                            "Cannot modify a booking with a successful payment",
+                    });
+                }
+
+                const nextCheckIn =
+                    checkInDate !== undefined
+                        ? new Date(checkInDate)
+                        : new Date(booking.checkInDate);
+                const nextCheckOut =
+                    checkOutDate !== undefined
+                        ? new Date(checkOutDate)
+                        : new Date(booking.checkOutDate);
+
+                if (
+                    Number.isNaN(nextCheckIn.getTime()) ||
+                    Number.isNaN(nextCheckOut.getTime())
+                ) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res
+                        .status(400)
+                        .json({ message: "Invalid check-in or check-out date" });
+                }
+
+                if (nextCheckIn >= nextCheckOut) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: "Check-out must be after check-in",
+                    });
+                }
+
+                const roomType = await RoomType.findById(
+                    booking.roomTypeId,
+                ).session(session);
+                if (!roomType) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res
+                        .status(400)
+                        .json({ message: "Invalid roomTypeId" });
+                }
+
+                const normalizedGuests =
+                    guests !== undefined
+                        ? guests.map((g) => ({
+                              firstName: String(g.firstName || "").trim(),
+                              lastName: String(g.lastName || "").trim(),
+                              ...(g.email ? { email: String(g.email).trim() } : {}),
+                              ...(g.phoneNumber
+                                  ? { phoneNumber: String(g.phoneNumber).trim() }
+                                  : {}),
+                          }))
+                        : booking.guests;
+
+                const nextGuestCount = booking.userId
+                    ? 1 + normalizedGuests.length
+                    : Math.max(
+                          Number(
+                              req.body.numberOfGuests ?? booking.numberOfGuests,
+                          ) ||
+                              normalizedGuests.length ||
+                              1,
+                          1,
+                      );
+
+                if (nextGuestCount > roomType.maxGuests) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: `Guest count (${nextGuestCount}) exceeds room maximum capacity (${roomType.maxGuests})`,
+                    });
+                }
+
+                const nextAllInclusive =
+                    allInclusive !== undefined
+                        ? Boolean(allInclusive)
+                        : Boolean(booking.allInclusive);
+                const nextBreakfast =
+                    breakfast !== undefined
+                        ? Boolean(breakfast)
+                        : Boolean(booking.breakfast);
+                const nextDinner =
+                    dinner !== undefined
+                        ? Boolean(dinner)
+                        : Boolean(booking.dinner);
+
+                const diffTime = Math.abs(
+                    nextCheckOut.getTime() - nextCheckIn.getTime(),
+                );
+                const totalNights = Math.max(
+                    Math.ceil(diffTime / (1000 * 60 * 60 * 24)),
+                    1,
+                );
+                const pricePerNight = roomType.basePrice;
+                const roomTotal = pricePerNight * totalNights;
+
+                let mealsTotalPerDay = 0;
+                if (nextAllInclusive) {
+                    mealsTotalPerDay = roomType.allInclusivePrice || 0;
+                } else {
+                    if (nextBreakfast) {
+                        mealsTotalPerDay += roomType.breakfastPrice || 0;
+                    }
+                    if (nextDinner) {
+                        mealsTotalPerDay += roomType.dinnerPrice || 0;
+                    }
+                }
+                const mealsTotal = mealsTotalPerDay * nextGuestCount * totalNights;
+                const amount = roomTotal + mealsTotal;
+
+                // Keep existing physical room if still eligible and conflict-free, else pick another in same room type
+                let assignedRoomId = booking.roomId;
+                let currentRoomValid = false;
+
+                if (booking.roomId) {
+                    const currentRoom = await Room.findOne({
+                        _id: booking.roomId,
+                        roomTypeId: booking.roomTypeId,
+                        status: { $in: ["active", "dirty"] },
+                        isAvailable: true,
+                    }).session(session);
+
+                    if (currentRoom) {
+                        const conflict = await Booking.findOne({
+                            _id: { $ne: booking._id },
+                            roomId: currentRoom._id,
+                            status: {
+                                $in: ["pending", "confirmed", "checked-in"],
+                            },
+                            checkInDate: { $lt: nextCheckOut },
+                            checkOutDate: { $gt: nextCheckIn },
+                        }).session(session);
+
+                        if (!conflict) {
+                            currentRoomValid = true;
+                        }
+                    }
+                }
+
+                if (!currentRoomValid) {
+                    const hotel = await getOrCreateDefaultHotel();
+                    const candidateRooms = await Room.find({
+                        roomTypeId: booking.roomTypeId,
+                        hotelId: booking.hotelId || hotel._id,
+                        status: { $in: ["active", "dirty"] },
+                        isAvailable: true,
+                    }).session(session);
+
+                    let foundRoomId: Types.ObjectId | undefined;
+                    for (const room of candidateRooms) {
+                        const conflict = await Booking.findOne({
+                            _id: { $ne: booking._id },
+                            roomId: room._id,
+                            status: {
+                                $in: ["pending", "confirmed", "checked-in"],
+                            },
+                            checkInDate: { $lt: nextCheckOut },
+                            checkOutDate: { $gt: nextCheckIn },
+                        }).session(session);
+
+                        if (!conflict) {
+                            foundRoomId = room._id as Types.ObjectId;
+                            break;
+                        }
+                    }
+
+                    if (!foundRoomId) {
+                        if (session.inTransaction()) {
+                            await session.abortTransaction();
+                        }
+                        return res.status(400).json({
+                            message:
+                                "No rooms available for selected date range",
+                        });
+                    }
+                    assignedRoomId = foundRoomId as any;
+                }
+
+                // Invalidate stale pending/processing payment attempts so old checkouts cannot settle modified booking
+                await Payment.updateMany(
+                    {
+                        roomBookingId: booking._id,
+                        status: { $in: ["pending", "processing"] },
+                    },
+                    { $set: { status: "cancelled" } },
+                    { session },
+                );
+
+                booking.checkInDate = nextCheckIn;
+                booking.checkOutDate = nextCheckOut;
+                booking.guests = normalizedGuests as any;
+                booking.numberOfGuests = nextGuestCount;
+                booking.breakfast = nextBreakfast;
+                booking.dinner = nextDinner;
+                booking.allInclusive = nextAllInclusive;
+                booking.roomId = assignedRoomId;
+                booking.totalNights = totalNights;
+                booking.pricePerNight = pricePerNight;
+                booking.amount = amount;
+
+                await booking.save({ session });
+                await session.commitTransaction();
+
+                const populatedBooking = await Booking.findById(booking._id)
+                    .populate("userId", "fullName email phone avatar")
+                    .populate("roomTypeId")
+                    .populate("roomId");
+
+                return res.status(200).json({
+                    message: "Booking updated successfully",
+                    booking: populatedBooking || booking,
+                });
+            } catch (err: any) {
+                if (session.inTransaction()) {
+                    await session.abortTransaction();
+                }
+
+                const isTransient =
+                    err?.hasErrorLabel?.("TransientTransactionError") ||
+                    err?.code === 112;
+                if (isTransient && attempt < maxRetries) {
+                    continue;
+                }
+                throw err;
+            } finally {
+                session.endSession();
+            }
+        }
+    } catch (error) {
+        next(error);
+    }
+};
+
+// ----------------------
+// Reassign Physical Room (Admin / Staff / Super Admin)
+// ----------------------
+export const reassignBookingRoom: RequestHandler = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { roomId } = req.body as { roomId?: string };
+
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid booking ID" });
+        }
+
+        if (!roomId || !Types.ObjectId.isValid(roomId)) {
+            return res.status(400).json({ message: "Valid roomId is required" });
+        }
+
+        const reassignableStatuses = [
+            "pending",
+            "hold",
+            "confirmed",
+            "checked-in",
+        ];
+
+        const maxRetries = 2;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            const session = await Booking.startSession();
+            session.startTransaction();
+
+            try {
+                const booking = await Booking.findById(id).session(session);
+                if (!booking) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res
+                        .status(404)
+                        .json({ message: "Booking not found" });
+                }
+
+                if (!reassignableStatuses.includes(booking.status)) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: `Cannot reassign room for a ${booking.status} booking`,
+                    });
+                }
+
+                if (booking.roomId?.toString() === roomId) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: "Booking is already assigned to this room",
+                    });
+                }
+
+                const targetRoom = await Room.findById(roomId).session(session);
+                if (!targetRoom) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res
+                        .status(404)
+                        .json({ message: "Replacement room not found" });
+                }
+
+                if (
+                    targetRoom.roomTypeId?.toString() !==
+                    booking.roomTypeId?.toString()
+                ) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message:
+                            "Replacement room must belong to the same room type",
+                    });
+                }
+
+                if (
+                    booking.hotelId &&
+                    targetRoom.hotelId &&
+                    booking.hotelId.toString() !== targetRoom.hotelId.toString()
+                ) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: "Replacement room does not belong to this hotel",
+                    });
+                }
+
+                if (
+                    targetRoom.isAvailable === false ||
+                    targetRoom.status === "maintenance" ||
+                    targetRoom.status === "inactive"
+                ) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message: `Replacement room is unavailable (status: ${targetRoom.status})`,
+                    });
+                }
+
+                if (
+                    booking.status === "checked-in" &&
+                    targetRoom.status !== "active"
+                ) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message:
+                            "Checked-in bookings can only be reassigned to an active room",
+                    });
+                }
+
+                // Keep overlap status rules consistent with booking creation
+                const overlapping = await Booking.findOne({
+                    _id: { $ne: booking._id },
+                    roomId: targetRoom._id,
+                    status: { $in: ["pending", "confirmed", "checked-in"] },
+                    checkInDate: { $lt: booking.checkOutDate },
+                    checkOutDate: { $gt: booking.checkInDate },
+                }).session(session);
+
+                if (overlapping) {
+                    if (session.inTransaction()) {
+                        await session.abortTransaction();
+                    }
+                    return res.status(400).json({
+                        message:
+                            "Replacement room is unavailable for the selected booking dates",
+                    });
+                }
+
+                const previousRoomId = booking.roomId;
+                booking.roomId = targetRoom._id as any;
+                await booking.save({ session });
+
+                if (booking.status === "checked-in" && previousRoomId) {
+                    await Room.findByIdAndUpdate(
+                        previousRoomId,
+                        {
+                            $set: {
+                                status: "dirty",
+                                statusChangedBy: null,
+                            },
+                        },
+                        { session },
+                    );
+                }
+
+                await session.commitTransaction();
+
+                const populatedBooking = await Booking.findById(booking._id)
+                    .populate("userId")
+                    .populate("roomTypeId")
+                    .populate("roomId")
+                    .populate("adminId");
+
+                return res.status(200).json({
+                    message: "Room reassigned successfully",
+                    booking: populatedBooking || booking,
+                });
+            } catch (err: any) {
+                if (session.inTransaction()) {
+                    await session.abortTransaction();
+                }
+
+                const isTransient =
+                    err?.hasErrorLabel?.("TransientTransactionError") ||
+                    err?.code === 112;
+                if (isTransient && attempt < maxRetries) {
+                    continue;
+                }
+                throw err;
+            } finally {
+                session.endSession();
+            }
+        }
     } catch (error) {
         next(error);
     }

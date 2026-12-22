@@ -460,7 +460,7 @@ export const processPaymentVerification = async (reference: string) => {
     try {
         const payment = await Payment.findOne({
             reference: reference as string,
-        });
+        }).session(session);
         if (!payment) throw new Error("Payment not found");
 
         // Idempotency check: Only verify if pending or processing
@@ -472,14 +472,49 @@ export const processPaymentVerification = async (reference: string) => {
         const result = await verifyFlutterwavePayment(payment.reference);
 
         if (result.success) {
+            if (payment.roomBookingId) {
+                const booking = await Booking.findById(
+                    payment.roomBookingId,
+                ).session(session);
+
+                if (!booking) {
+                    console.error(
+                        `Booking ${payment.roomBookingId} not found during verification`,
+                    );
+                } else {
+                    const isIneligibleStatus = ["cancelled", "expired"].includes(
+                        booking.status,
+                    );
+                    const bookingAmount = Number(booking.amount ?? 0);
+                    const paymentAmount = Number(payment.amount ?? 0);
+                    const verifiedAmount = Number(result.amount ?? paymentAmount);
+                    const isAmountMismatch =
+                        bookingAmount > 0 &&
+                        (Math.abs(paymentAmount - bookingAmount) > 0.01 ||
+                            verifiedAmount + 0.01 < bookingAmount);
+
+                    if (isIneligibleStatus || isAmountMismatch) {
+                        payment.status = "failed";
+                        await payment.save({ session });
+                        await session.commitTransaction();
+                        return {
+                            success: false,
+                            data: payment,
+                            verified: false,
+                            message: isIneligibleStatus
+                                ? `Cannot settle a ${booking.status} booking.`
+                                : "Payment amount does not match the current booking total.",
+                        };
+                    }
+                }
+            }
+
             payment.status = "successful";
             payment.paidAt = new Date();
             await payment.save({ session });
 
-            // 1. Use the imported models directly instead of mongoose.model()
-            // 2. Wrap in a check to ensure IDs exist
             if (payment.roomBookingId) {
-                const updatedBooking = await Booking.findByIdAndUpdate(
+                await Booking.findByIdAndUpdate(
                     payment.roomBookingId,
                     {
                         $set: {
@@ -487,14 +522,8 @@ export const processPaymentVerification = async (reference: string) => {
                             status: "confirmed",
                         },
                     },
-                    { session, new: true }, // 'new: true' helps verify the update worked
+                    { session, new: true },
                 );
-
-                if (!updatedBooking) {
-                    console.error(
-                        `Booking ${payment.roomBookingId} not found during verification`,
-                    );
-                }
             }
 
             if (payment.serviceBookingId) {

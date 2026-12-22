@@ -13,8 +13,10 @@ import {
     getBookingById,
     getDeletedBookings,
     hardDeleteBooking,
+    reassignBookingRoom,
     restoreBooking,
     updateBookingStatus,
+    updateUnpaidBooking,
 } from "#src/controller/booking";
 
 const router = Router();
@@ -38,10 +40,19 @@ router.get(
 
 router.get("/:id", requireAnyAuthRoleValidation, getBookingById);
 
+router.patch("/:id", requireAnyAuthRoleValidation, updateUnpaidBooking);
+
 router.put(
     "/update/:id/status",
     requireAnyAuthRoleValidation,
     updateBookingStatus,
+);
+
+router.patch(
+    "/:id/reassign-room",
+    requireAdminAuthValidation,
+    requireRole("admin", "staff", "super-admin"),
+    reassignBookingRoom,
 );
 
 router.delete(
