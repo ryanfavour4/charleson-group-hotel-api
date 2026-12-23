@@ -117,6 +117,22 @@ export const uploadFiles = async (req: Request, res: Response) => {
                     });
                 }
             }
+            if (type === "lost-found-image") {
+                if (f.size > 10 * 1024 * 1024) {
+                    return res.status(422).json({
+                        message: "Lost & Found images must be <= 10MB",
+                        file: f.originalname,
+                    });
+                }
+                const detectedFormat = detectAllowedChatImageFormat(f.buffer);
+                if (!detectedFormat) {
+                    return res.status(422).json({
+                        message:
+                            "Invalid image content. Only valid JPEG, PNG, and WebP images are allowed.",
+                        file: f.originalname,
+                    });
+                }
+            }
             if (type === "profile" && f.size > 5 * 1024 * 1024) {
                 return res.status(422).json({
                     message: "Profile images must be <= 5MB",
@@ -155,7 +171,10 @@ export const uploadFiles = async (req: Request, res: Response) => {
                     folder,
                     public_id: publicId,
                     asset_id: assetId,
-                    resource_type: type === "chat-image" ? "image" : "auto",
+                    resource_type:
+                        type === "chat-image" || type === "lost-found-image"
+                            ? "image"
+                            : "auto",
                 });
 
                 // build payload to save to Mongo

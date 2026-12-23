@@ -18,9 +18,13 @@ export interface ILostFoundItems extends Document {
 
     location?: string; // where do you remember it was lost/found (can be made optional)
     dateReported: Date;
+    internalNotes?: string;
+    closureReason?: string;
+    closedBy?: Types.ObjectId;
+    closedAt?: Date;
 
     status: LostFoundStatus;
 
-    approvedClaimId: Types.ObjectId;
+    approvedClaimId?: Types.ObjectId;
     isActive: boolean;
 }

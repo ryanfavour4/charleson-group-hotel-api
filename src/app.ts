@@ -26,6 +26,8 @@ import paymentRouter from "./routes/payment";
 import reviewRouter from "./routes/review";
 import chatRouter from "./routes/chat";
 import supportRoutes from "./routes/support";
+import wishlistRouter from "./routes/wishlist";
+import lostFoundRouter from "./routes/lost-found";
 import createHttpError, { isHttpError } from "http-errors";
 
 const app = express();
@@ -137,6 +139,8 @@ app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/payment", paymentRouter);
 app.use("/api/v1/reviews", reviewRouter);
 app.use("/api/v1/support", supportRoutes);
+app.use("/api/v1/wishlist", wishlistRouter);
+app.use("/api/v1/lost-found", lostFoundRouter);
 app.use("/api/v1/chat", chatRouter);
 
 app.get("/", (_, res) =>

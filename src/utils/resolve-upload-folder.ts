@@ -23,6 +23,8 @@ export function resolveUploadFolder(type: string, ownerId?: string) {
             return `${base}/services/items/${ownerId ?? "misc"}`;
         case "chat-image":
             return `${base}/chat-images/${ownerId ?? "misc"}`;
+        case "lost-found-image":
+            return `${base}/lost-found/${ownerId ?? "misc"}`;
         default:
             return `${base}/misc/${ownerId ?? "misc"}`;
     }
@@ -103,4 +105,5 @@ export const allowedMime: Record<string, string[]> = {
         "image/avif",
     ],
     "chat-image": ["image/jpeg", "image/jpg", "image/png", "image/webp"],
+    "lost-found-image": ["image/jpeg", "image/jpg", "image/png", "image/webp"],
 };

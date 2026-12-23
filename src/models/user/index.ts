@@ -72,6 +72,10 @@ const userSchema = new Schema<IUserDocument>(
             enum: ["user", "staff", "admin"], // only these 3 values allowed
             default: "user", // default role
         },
+        wishlist: {
+            type: [{ type: Schema.Types.ObjectId, ref: "RoomType" }],
+            default: [],
+        },
     },
     { timestamps: true }
 );

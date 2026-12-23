@@ -11,12 +11,16 @@ const lostFoundItemSchema = new Schema<ILostFoundItems>(
         image: { type: Schema.Types.ObjectId, ref: "Upload" },
         location: { type: String }, // optional internal code or uid
         dateReported: { type: Date, default: Date.now },
+        internalNotes: { type: String, trim: true },
+        closureReason: { type: String, trim: true },
+        closedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+        closedAt: { type: Date },
         status: {
             type: String,
             enum: ["lost", "found", "claimed", "approved", "closed"],
             default: "lost",
         },
-        approvedClaimId: { type: Schema.Types.ObjectId, ref: "LostFoundCLaim" },
+        approvedClaimId: { type: Schema.Types.ObjectId, ref: "LostFoundClaim" },
         isActive: { type: Boolean, default: true },
     },
     { timestamps: true }

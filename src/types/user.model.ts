@@ -1,4 +1,4 @@
-import { Document } from "mongoose";
+import { Document, Types } from "mongoose";
 
 export interface Wallet {
     bonus: number;
@@ -47,7 +47,5 @@ export interface IUser extends Document {
     lastLogin: Date;
     lastLoginIp: string;
     role?: "user" | "staff" | "admin"; // <-- add this
-    // _id: string;
-    // createdAt: Date;
-    // updatedAt: Date;
+    wishlist?: Types.ObjectId[];
 }
